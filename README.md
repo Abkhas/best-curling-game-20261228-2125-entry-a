@@ -1,0 +1,60 @@
+# BURIED
+
+[![make.fun](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/c/best-curling-game-20261228-2125)
+[![rank](https://make.fun/badge/best-curling-game-20261228-2125/Abkhas/best-curling-game-20261228-2125-entry-a/rank.svg)](https://make.fun/c/best-curling-game-20261228-2125)
+[![reward](https://make.fun/badge/best-curling-game-20261228-2125/Abkhas/best-curling-game-20261228-2125-entry-a/reward.svg)](https://make.fun/c/best-curling-game-20261228-2125)
+
+**BURIED: Lying Two Behind the Guard — come around, sweep it dying into
+the four-foot or hit and lose hammer: 8 ends, 16 stones, 5 shot calls,
+4 rival skips, measure and replay.**
+
+A complete original curling game in a warm dawn club: diagonal sheet,
+house large right-of-centre with true circles, two big sweepers leaning
+into the brush beside the dying stone. Every shot is priced before
+release — giant **LYING 2**, `DRAW: SCORE 2 IF IT DIES IN THE FOUR-FOOT /
+HIT: BLANK + HAMMER LOST IF IT ROLLS OUT`, distance-to-button in cm
+ticking as the stone dies, sweep stamina as metres you can still buy.
+
+Classic rules, enforced: 8 ends × 16 stones, hammer passes on score and
+a blank keeps hammer, free-guard zone (no guard removed before stone
+five), hog line, steal/force/blank outcomes, extra end on a tie,
+measure call on close stones, replay ghost of the last shot. Five shot
+calls (DRAW / GUARD / FREEZE / HIT / PEEL). Four named rival skips —
+Mabel Quill, Tomas Reed, Ines Vargas, Old Pietr Halvorsen — read the
+house and call guard/draw/freeze/hit/peel by hammer, score and ends
+left, plan shown in-world, difficulty ramping by skip.
+
+Physics is real: pebble friction, curl proportional to rotation and
+growing as the stone dies, in/out-turn handle, called-weight gauge
+whose ghost rest-spot uses the same integrator (bands GUARD / DRAW /
+TEE / HACK / HIT / PEEL), sweeping that cuts friction and straightens
+the line at a stamina cost, stone collisions with momentum and roll-out.
+Pure canvas 2D depth-stack (amber boards, crowd silhouette, window
+light shafts, teal ice, light pools, contact shadows, frost haze) plus
+one WebGL fragment post-pass (split-tone, vignette, house glow) with
+HUD above it and a 2D fallback. Sounds generated in code: stone rumble,
+broom strokes, crowd, measure tick. No external assets or network.
+
+## Play
+
+Open `game/index.html` in desktop Chrome (static files, no build step),
+or serve the repo with `node serve.ts` and open http://localhost:8080.
+
+- **1–5** call DRAW/GUARD/FREEZE/HIT/PEEL, **mouse** aim, **W/S** or
+  wheel weight, **Q/E** handle, **SPACE** release
+- Hold **SPACE / mouse** while it slides to sweep (stamina = metres bought)
+- **R** replay ghost, **M** mute, `?shot=cover|hit|aim|measure&seed=7`
+  poses the screenshot states
+
+## Structure — one file, one job
+
+`game/` holds single-job modules named for what they do: `match-state`
+(ends, hammer, lying count, priced calls), `physics-curl` (friction,
+late curl, collisions, ghost), `weight-call` (named bands), `sweeping`
+(stamina as metres), `ai-skip` (rival plan), `end-scoring` (score,
+measure, steal), `render-ice` (dawn rink, true-circle house, stones),
+`render-sweepers` (acting characters), `hud-scoreboard` (ends grid,
+giant LYING, gauge), `input-delivery`, `audio-rink`, `shader-post`,
+`main`.
+
+MIT licensed. Original names, art and sounds throughout.

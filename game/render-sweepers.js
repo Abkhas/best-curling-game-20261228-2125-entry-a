@@ -1,0 +1,65 @@
+// Acting characters: two BIG sweepers leaning into the brush beside the
+// dying stone, the deliverer sliding from the hack, the skip calling line.
+import { toScreen } from "./render-ice.js";
+function figure(ctx, x, y, h, kit, lean, armA, legSpread, skin = "#e8b48c") {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(lean);
+  ctx.lineCap = "round";
+  // Legs (slider shoe + gripper), torso, head with cap.
+  ctx.strokeStyle = "#26313d"; ctx.lineWidth = h * 0.11;
+  ctx.beginPath(); ctx.moveTo(0, -h * 0.46); ctx.lineTo(-legSpread, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -h * 0.46); ctx.lineTo(legSpread * 0.8, -h * 0.04); ctx.stroke();
+  ctx.strokeStyle = kit; ctx.lineWidth = h * 0.17;
+  ctx.beginPath(); ctx.moveTo(0, -h * 0.44); ctx.lineTo(h * 0.1, -h * 0.78); ctx.stroke();
+  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(h * 0.14, -h * 0.88, h * 0.11, 0, 7); ctx.fill();
+  ctx.fillStyle = kit; ctx.beginPath(); ctx.arc(h * 0.14, -h * 0.93, h * 0.115, Math.PI, 0); ctx.fill();
+  ctx.fillRect(h * 0.14, -h * 0.95, h * 0.2, h * 0.045);
+  // Arms reaching to the brush handle.
+  ctx.strokeStyle = kit; ctx.lineWidth = h * 0.085;
+  const hx = Math.cos(armA) * h * 0.52, hy = -h * 0.72 + Math.sin(armA) * h * 0.52;
+  ctx.beginPath(); ctx.moveTo(h * 0.1, -h * 0.74); ctx.lineTo(hx, hy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(h * 0.08, -h * 0.7); ctx.lineTo(hx * 0.82, hy + h * 0.1); ctx.stroke();
+  ctx.restore();
+  return { handX: x + Math.cos(armA + lean) * h * 0.52, handY: y - h * 0.72 + Math.sin(armA + lean) * h * 0.52 };
+}
+export function drawSweepers(ctx, stone, t, intensity = 1, team = "red") {
+  const p = toScreen(stone.x, stone.y);
+  const kit = team === "red" ? "#c22e20" : "#d9a416";
+  const stroke = Math.sin(t * 13) * 10 * intensity;
+  for (const side of [-1, 1]) {
+    const fx = p.x + side * 58 + stroke * side * 0.4, fy = p.y + 62;
+    // Brush: shaft from hands to a head scrubbing the ice ahead of the stone.
+    const headX = p.x + 24 + stroke, headY = p.y + side * 10;
+    ctx.strokeStyle = "#5a3a1c"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(fx + (side < 0 ? 22 : -6), fy - 66); ctx.lineTo(headX, headY); ctx.stroke();
+    ctx.fillStyle = "#e8dcc0"; ctx.save(); ctx.translate(headX, headY); ctx.rotate(0.5);
+    ctx.fillRect(-13, -4, 26, 8); ctx.restore();
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    for (let i = 0; i < 5; i++) ctx.fillRect(headX - 12 + i * 6, headY + 5 + (i % 2) * 3, 3, 2);
+    figure(ctx, fx, fy, 98, kit, 0.34 * side * 0.4 + 0.22, 0.95, 15);
+  }
+}
+export function drawDeliverer(ctx, t, team = "red", slide = 0) {
+  const p = toScreen(2 + slide * 3.2, 0);
+  const kit = team === "red" ? "#c22e20" : "#d9a416";
+  // Low lunge: trailing leg stretched back, stone hand forward.
+  ctx.save(); ctx.translate(p.x - 6, p.y + 26); ctx.lineCap = "round";
+  ctx.strokeStyle = "#26313d"; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(-46, -4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(20, -8); ctx.lineTo(20, 2); ctx.stroke();
+  ctx.strokeStyle = kit; ctx.lineWidth = 15;
+  ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(26, -48); ctx.stroke();
+  ctx.fillStyle = "#e8b48c"; ctx.beginPath(); ctx.arc(34, -56, 10, 0, 7); ctx.fill();
+  ctx.fillStyle = kit; ctx.beginPath(); ctx.arc(34, -60, 10.5, Math.PI, 0); ctx.fill();
+  ctx.strokeStyle = kit; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(24, -46); ctx.lineTo(48, -22 + Math.sin(t * 2) * 1.5); ctx.stroke();
+  ctx.restore();
+}
+export function drawSkip(ctx, t, team = "yellow", pointing = true) {
+  const p = toScreen(26.9, -3.4);
+  const kit = team === "red" ? "#c22e20" : "#d9a416";
+  figure(ctx, p.x, p.y + 40, 92, kit, -0.06, pointing ? 2.6 : 1.2, 13);
+  // Broom held upright as the target.
+  ctx.strokeStyle = "#5a3a1c"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(p.x - 30, p.y + 38); ctx.lineTo(p.x - 30, p.y - 34); ctx.stroke();
+  ctx.fillStyle = "#e8dcc0"; ctx.fillRect(p.x - 42, p.y - 42, 24, 9);
+}
