@@ -1,10 +1,11 @@
 // HUD in broadcast bands, OFF the sheet: header strip, sub-band (title /
 // LYING count / ends grid / AI skip), priced decision line, call cards +
-// weight gauge along the bottom. The ice itself stays clean — only the
-// fat brush trail, stones, sweepers and one sweeping readout sit on it.
-// Every number is a live system, readable at 384 wide.
+// weight gauge along the bottom. Overlay count is deliberately low — the
+// ice carries only trail, stones, sweepers, rest labels and ONE sweeping
+// readout (brush + measured curl folded into it). Giant decision numbers
+// stay readable at 384 wide; no physics chips, no ladder roster line.
 import { CALLS, SKIPS, stonesLeft } from "./match-state.js";
-import { WEIGHT_BANDS, speedForStopX, iceReadout } from "./weight-call.js";
+import { WEIGHT_BANDS, speedForStopX } from "./weight-call.js";
 function plate(ctx, x, y, w, h, fill = "rgba(26,18,10,0.88)") {
   ctx.fillStyle = fill;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill();
@@ -16,25 +17,14 @@ export function drawBroadcastStrip(ctx, m) {
   const hammer = m.hammer === "red" ? "HAMMER YOU" : `HAMMER ${m.skip.name.split(" ")[0]}`;
   ctx.fillStyle = "#fff3da"; ctx.font = "900 26px system-ui, sans-serif";
   ctx.fillText(`END ${m.end}/${m.endsTotal}${m.extraEnd ? " EXTRA" : ""} · ${hammer} · YOU ${m.score.red}–${m.score.yellow} ${m.skip.name}`, 18, 38);
-  const x = 806;
-  ctx.font = "800 11px system-ui, sans-serif"; ctx.fillStyle = "#ffe9c4";
-  ctx.fillText("STONES LEFT", x, 16);
+  // Stones-left dots only — no label, no ice readout competing up here.
+  const x = 896;
   [["red", "#ff5a44"], ["yellow", "#ffd94d"]].forEach(([team, colour], ri) => {
     for (let i = 0; i < 8; i++) {
       ctx.fillStyle = i < stonesLeft(m, team) ? colour : "rgba(255,255,255,0.18)";
-      ctx.beginPath(); ctx.arc(x + 6 + i * 13, 30 + ri * 15, 5, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 6 + i * 14, 20 + ri * 17, 5.5, 0, 7); ctx.fill();
     }
   });
-  const ice = iceReadout();
-  ctx.fillStyle = "#aef0c0"; ctx.font = "900 15px system-ui, sans-serif";
-  ctx.fillText(`ICE ${ice.seconds}s`, 922, 30);
-  ctx.fillStyle = "#ffe9c4";
-  let iceSize = 11;
-  ctx.font = `700 ${iceSize}px system-ui, sans-serif`;
-  while (ctx.measureText(`hog→tee · ${ice.sheet.name}`).width > 100 && iceSize > 8) {
-    iceSize -= 0.5; ctx.font = `700 ${iceSize}px system-ui, sans-serif`;
-  }
-  ctx.fillText(`hog→tee · ${ice.sheet.name}`, 922, 47);
 }
 // Sub-band: title + scale counts | giant LYING | ends grid | AI skip read.
 export function drawSubBand(ctx, m, lying, subline, aiPlan) {
@@ -48,7 +38,7 @@ export function drawSubBand(ctx, m, lying, subline, aiPlan) {
     const colour = lying.team === "red" ? "#ff5a44" : "#ffd94d";
     ctx.fillStyle = "#ffe9c4"; ctx.font = "800 11px system-ui, sans-serif";
     ctx.fillText(lying.team === "red" ? "YOU ARE" : "THEY ARE", 252, 76);
-    ctx.fillStyle = colour; ctx.font = "900 44px system-ui, sans-serif";
+    ctx.fillStyle = colour; ctx.font = "900 47px system-ui, sans-serif";
     const label = `LYING ${lying.count}`;
     ctx.fillText(label, 248, 110);
     const labelW = ctx.measureText(label).width;
@@ -85,7 +75,7 @@ export function drawSubBand(ctx, m, lying, subline, aiPlan) {
 // Priced decision line: the gain and the loss, side by side, above the cards.
 export function drawPricedOptions(ctx, lines) {
   ctx.fillStyle = "rgba(20,12,6,0.92)"; ctx.fillRect(0, 496, 1024, 38);
-  ctx.font = "900 19px system-ui, sans-serif";
+  ctx.font = "900 20px system-ui, sans-serif";
   lines.forEach((ln, i) => {
     ctx.fillStyle = i === 0 ? "#aef0c0" : "#ffb59d";
     ctx.fillText(ln, 18 + i * 512, 521);
@@ -98,7 +88,7 @@ export function drawCallBar(ctx, m, selected, prices) {
     plate(ctx, cx, y, cw - 6, 66, call === selected ? "rgba(120,52,18,0.94)" : "rgba(26,18,10,0.86)");
     ctx.fillStyle = call === selected ? "#ffe9a8" : "#e8dcc8";
     ctx.font = "900 17px system-ui, sans-serif"; ctx.fillText(`${i + 1} ${call}`, cx + 9, y + 24);
-    ctx.fillStyle = "#aef0c0"; ctx.font = "900 21px system-ui, sans-serif";
+    ctx.fillStyle = "#aef0c0"; ctx.font = "900 23px system-ui, sans-serif";
     ctx.textAlign = "right"; ctx.fillText(`+${prices[call].gain}`, cx + cw - 16, y + 24); ctx.textAlign = "left";
     ctx.font = "600 11.5px system-ui, sans-serif"; ctx.fillStyle = "#f4e8d2";
     wrap(ctx, prices[call].line, cx + 10, y + 43, cw - 24, 14);
@@ -115,34 +105,20 @@ function wrap(ctx, text, x, y, maxW, lh, maxLines = 99) {
   }
   if (line.trim()) ctx.fillText(line.trim(), x, yy);
 }
-// Physics chips along the sheet's bottom edge: measured curl, ice speed,
-// live stone speed / distance — the simulation numbers, on-sheet.
-export function drawPhysicsChips(ctx, chips) {
-  let x = 18;
-  ctx.font = "900 15.5px system-ui, sans-serif";
-  for (const chip of chips) {
-    const w = ctx.measureText(chip).width + 24;
-    ctx.fillStyle = "rgba(10,40,54,0.88)";
-    ctx.beginPath(); ctx.roundRect(x, 460, w, 30, 15); ctx.fill();
-    ctx.strokeStyle = "rgba(53,224,255,0.7)"; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = "#bdf3ff"; ctx.fillText(chip, x + 12, 481);
-    x += w + 10;
-  }
-}
 // Big sweeping readout + stamina, lower-left ice where nothing else sits.
-export function drawSweepReadout(ctx, sweep) {
-  const x = 18, y = 398, w = 352;
-  plate(ctx, x, y, w, 60, "rgba(10,40,54,0.9)");
-  ctx.fillStyle = "#35e0ff"; ctx.font = "900 36px system-ui, sans-serif";
-  ctx.fillText(`SWEEPING +${sweep.bought.toFixed(1)}m`, x + 16, y + 36);
-  ctx.fillStyle = "#ffe9c4"; ctx.font = "800 12px system-ui, sans-serif";
-  const steerMark = sweep.steer < 0 ? "◀ STEER A/D" : sweep.steer > 0 ? "STEER A/D ▶" : "STEER ◀ A/D ▶";
-  ctx.fillText(`BRUSH ${Math.round(sweep.stamina)}% · ${steerMark}`, x + 16, y + 54);
-  const bx = x + 196, bw = w - 212;
+export function drawSweepReadout(ctx, sweep, curlM = null) {
+  const x = 18, y = 404, w = 352;
+  plate(ctx, x, y, w, 62, "rgba(10,40,54,0.9)");
+  ctx.fillStyle = "#35e0ff"; ctx.font = "900 37px system-ui, sans-serif";
+  ctx.fillText(`SWEEPING +${sweep.bought.toFixed(1)}m`, x + 16, y + 37);
+  ctx.fillStyle = "#ffe9c4"; ctx.font = "800 11.5px system-ui, sans-serif";
+  const curl = curlM === null ? "" : ` · CURL ${curlM.toFixed(1)}m LATE BEND`;
+  ctx.fillText(`BRUSH ${Math.round(sweep.stamina)}%${curl}`, x + 16, y + 55);
+  const bx = x + 238, bw = w - 254;
   ctx.fillStyle = "rgba(255,255,255,0.18)";
-  ctx.beginPath(); ctx.roundRect(bx, y + 44, bw, 11, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(bx, y + 45, bw, 11, 5); ctx.fill();
   ctx.fillStyle = sweep.stamina > 30 ? "#aef0c0" : "#ff5a44";
-  ctx.beginPath(); ctx.roundRect(bx, y + 44, bw * Math.max(0, sweep.stamina) / 100, 11, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(bx, y + 45, bw * Math.max(0, sweep.stamina) / 100, 11, 5); ctx.fill();
 }
 export function drawWeightGauge(ctx, speed, band, restLabel) {
   const x = 786, y = 540, w = 220, h = 66;
@@ -157,8 +133,6 @@ export function drawWeightGauge(ctx, speed, band, restLabel) {
   for (const b of WEIGHT_BANDS) {
     const bx = gx + gw * (speedForStopX(b.stopX) - min) / (max - min);
     ctx.fillStyle = "rgba(20,12,6,0.85)"; ctx.fillRect(bx, gy - 3, 2, 18);
-    ctx.font = "800 9.5px system-ui, sans-serif"; ctx.fillStyle = "#ffe9c4";
-    if (b.name !== "HACK") ctx.fillText(b.name, bx - 12, gy + 24);
   }
   const mx = gx + gw * Math.min(1, Math.max(0, (speed - min) / (max - min)));
   ctx.fillStyle = "#fff"; ctx.beginPath();
@@ -193,19 +167,13 @@ export function drawFooter(ctx, text) {
   ctx.fillText(text, 14, 631);
 }
 export function ladderLine(m, ladder = null) {
+  // One short stakes line, not the full roster — the menu carries the ladder.
   const beaten = ladder ? ladder.beaten : [];
-  const parts = SKIPS.map((s, i) => {
-    const name = s.name.split(" ").slice(-1)[0];
-    const mark = beaten.includes(i) ? "✓"
-      : i === m.skipIndex ? "◀"
-      : beaten.includes(i - 1) ? "◀ NEXT "
-      : i > m.skipIndex ? "LOCKED " : "";
-    const star = ladder && ladder.stars[i] ? "★" : "";
-    return `${mark}${name}${star}`;
-  });
   const next = SKIPS[m.skipIndex + 1];
-  const tail = !next ? " — champion's sheet"
-    : beaten.includes(m.skipIndex) ? ` — ${next.name.split(" ").slice(-1)[0]} unlocked next`
-    : ` — beat ${m.skip.name.split(" ").slice(-1)[0]} to unlock ${next.name.split(" ").slice(-1)[0]}`;
-  return `BONSPIEL LADDER ${parts.join(" · ")}${tail}`;
+  const cur = m.skip.name.split(" ").slice(-1)[0];
+  if (!next) return "BONSPIEL: champion's sheet — defend the title";
+  const nxt = next.name.split(" ").slice(-1)[0];
+  return beaten.includes(m.skipIndex)
+    ? `BONSPIEL: ${nxt} unlocked next`
+    : `BONSPIEL: beat ${cur} to unlock ${nxt}`;
 }

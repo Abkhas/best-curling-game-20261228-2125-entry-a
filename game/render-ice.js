@@ -122,8 +122,6 @@ export function drawRink(ctx, t, iceName = "") {
     ctx.textAlign = "center";
     ctx.fillStyle = "rgba(24,80,100,0.34)"; ctx.font = "900 30px Georgia, serif";
     ctx.fillText("SOLSTICE RINK", 0, 0);
-    ctx.fillStyle = "rgba(24,80,100,0.5)"; ctx.font = "900 17px system-ui, sans-serif";
-    ctx.fillText(`${iceName} ICE`, 0, 26);
     ctx.restore(); ctx.textAlign = "left";
   }
   // Living club: pennant string + crowd silhouettes along the far board.

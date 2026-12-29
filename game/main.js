@@ -5,19 +5,19 @@
 import { HOUSE, HACK_X, HOG_X, CALLS, SKIPS, createMatch, nextTurn, lyingCount,
   priceCalls, callHeadline, distToButton, isGuard, stonesLeft } from "./match-state.js";
 import { makeStone, stepWorld, anyMoving, speedOf, simulateGhost, outOfPlay } from "./physics-curl.js";
-import { defaultSpeedForCall, bandForSpeed, physicsReadout, iceReadout } from "./weight-call.js";
+import { defaultSpeedForCall, bandForSpeed, physicsReadout } from "./weight-call.js";
 import { createSweepState, updateSweep, sweepReadout } from "./sweeping.js";
 import { chooseAiShot } from "./ai-skip.js";
 import { scoreEnd, measureCall, endHeadline } from "./end-scoring.js";
 import { drawRink, drawStone, drawTrail, toScreen, toWorld, VIEW, setCamera, stepCamera } from "./render-ice.js";
 import { drawSweepers, drawDeliverer, drawSkip } from "./render-sweepers.js";
 import { drawBroadcastStrip, drawSubBand, drawPricedOptions,
-  drawCallBar, drawWeightGauge, drawPhysicsChips, drawSweepReadout, drawBanner,
+  drawCallBar, drawWeightGauge, drawSweepReadout, drawBanner,
   drawFooter, ladderLine } from "./hud-scoreboard.js";
 import { bindInput, createInputState } from "./input-delivery.js";
 import { createShaderPost } from "./shader-post.js";
 import { sfx, toggleMute, ensureAudio } from "./audio-rink.js";
-import { sheetForEnd, setIceSheet, currentIce, iceModifierLine } from "./ice-sheets.js";
+import { sheetForEnd, setIceSheet, currentIce } from "./ice-sheets.js";
 import { createLadder, isUnlocked, nextSkip, recordResult } from "./bonspiel-ladder.js";
 
 const scene = document.getElementById("scene");
@@ -413,12 +413,6 @@ function draw() {
   if (shader.ok) shader.draw(t);
   drawHud(t, lying);
 }
-function physicsChips(extra) {
-  const ph = physicsReadout(), ice = iceReadout();
-  const chips = [`CURL ${ph.curlM.toFixed(1)}m LATE BEND`, `${ice.sheet.name} ICE · ${iceModifierLine().split("·").slice(1).join("·").trim()}`];
-  if (extra) chips.push(extra);
-  return chips;
-}
 function drawHud(t, lying) {
   hctx.clearRect(0, 0, VIEW.w, VIEW.h);
   drawBroadcastStrip(hctx, m);
@@ -437,35 +431,28 @@ function drawHud(t, lying) {
     drawFooter(hctx, "1–5 call · mouse aim · W/S weight · Q/E handle · SPACE release · hold to sweep, A/D steer · R replay · M mute");
     return;
   }
-  const liveChip = liveStone
-    ? `STONE ${speedOf(liveStone).toFixed(1)} m/s · ${Math.round(distToButton(liveStone) * 38)}cm TO BUTTON` : null;
   if (posed === "cover") {
     drawSubBand(hctx, m, { team: "red", count: 2 }, "", aiPlan);
-    drawSweepReadout(hctx, sweep);
-    drawPhysicsChips(hctx, physicsChips(liveChip));
+    drawSweepReadout(hctx, sweep, physicsReadout().curlM);
     drawPricedOptions(hctx, ["DRAW: SCORE 3 IF IT DIES IN THE FOUR-FOOT", "HIT: BLANK + HAMMER LOST IF IT ROLLS OUT"]);
     drawCallBar(hctx, m, call, prices);
     drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost→four-foot");
   } else if (posed === "aim") {
     drawSubBand(hctx, m, lying, "", aiPlan);
-    drawPhysicsChips(hctx, physicsChips("GHOST = SAME PHYSICS"));
     drawPricedOptions(hctx, [callHeadline(m, "red", call), `risk: ${prices[call].risk}`]);
     drawCallBar(hctx, m, call, prices);
     drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost = rest");
   } else if (posed === "sweep") {
     drawSubBand(hctx, m, lying, "", aiPlan);
-    drawSweepReadout(hctx, sweep);
-    drawPhysicsChips(hctx, physicsChips(liveChip));
+    drawSweepReadout(hctx, sweep, physicsReadout().curlM);
     drawPricedOptions(hctx, ["SWEEP +0.4m: LYING 2 BEHIND THE GUARD", "LET IT DIE: THEY FREEZE, STEAL LIVE"]);
     drawCallBar(hctx, m, call, prices);
     drawWeightGauge(hctx, speed, bandForSpeed(speed), "at eight-foot");
   } else if (posed === "measure") {
     drawSubBand(hctx, m, { team: "red", count: 2 }, "", aiPlan);
-    drawPhysicsChips(hctx, physicsChips("MEASURE 15cm vs 20cm"));
   } else {
     const sub = lying.team ? `closest ${Math.round(distToButton(lying.closest) * 38)}cm` : "";
     drawSubBand(hctx, m, lying, sub, aiPlan);
-    drawPhysicsChips(hctx, physicsChips(liveChip));
     if (state === "aim") {
       drawPricedOptions(hctx, [callHeadline(m, "red", call), `risk: ${prices[call].risk}`]);
       const dy = aimY, dx = HOUSE.x - HACK_X, len = Math.hypot(dx, dy);
@@ -477,7 +464,7 @@ function drawHud(t, lying) {
     if (state === "sliding" && liveStone) {
       const cm = Math.round(distToButton(liveStone) * 38);
       drawPricedOptions(hctx, [`${cm}cm TO THE BUTTON AND DYING`, sweepReadout(sweep).toUpperCase() + " — HOLD TO SWEEP"]);
-      if (sweep.active > 0.25) drawSweepReadout(hctx, sweep);
+      if (sweep.active > 0.25) drawSweepReadout(hctx, sweep, physicsReadout().curlM);
       drawCallBar(hctx, m, call, prices);
       drawWeightGauge(hctx, speed, bandForSpeed(speed), "hold to sweep");
     }
