@@ -13,7 +13,7 @@ export function stepStone(s, dt, sweep = 0) {
   s.moving = true;
   const ux = s.vx / sp, uy = s.vy / sp;
   // Curl: perpendicular accel, stronger as speed falls; sweeping straightens it.
-  const curl = s.handle * 0.16 / (sp + 0.55) * (1 - 0.55 * sweep);
+  const curl = s.handle * 0.30 / (sp + 0.55) * (1 - 0.55 * sweep); // ~0.8m late bend, sweep straightens
   const px = uy, py = -ux; // +handle (in-turn) bends toward -y, late
   const fric = FRICTION * (1 - 0.48 * sweep);
   s.vx += (px * curl - ux * fric) * dt;

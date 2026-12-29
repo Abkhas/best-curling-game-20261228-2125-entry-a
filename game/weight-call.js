@@ -1,6 +1,6 @@
 // Called weight: named bands in the sport's own language, ghost honours physics.
-import { FRICTION, simulateGhost } from "./physics-curl.js";
-import { HACK_X, HOUSE } from "./match-state.js";
+import { FRICTION, simulateGhost, makeStone, stepStone, speedOf } from "./physics-curl.js";
+import { HACK_X, HOG_X, HOUSE } from "./match-state.js";
 export const WEIGHT_BANDS = [
   { name: "GUARD", stopX: 19.4 }, { name: "DRAW", stopX: 23.2 }, { name: "TEE", stopX: 24.0 },
   { name: "HACK", stopX: 25.6 }, { name: "HIT", stopX: 30.5 }, { name: "PEEL", stopX: 34.0 },
@@ -20,4 +20,22 @@ export function callWeight(speed) {
 export function defaultSpeedForCall(call) {
   return { DRAW: speedForStopX(23.6), GUARD: speedForStopX(19.6), FREEZE: speedForStopX(23.9),
     HIT: speedForStopX(30.5), PEEL: speedForStopX(34) }[call];
+}
+
+// Ice speed, measured on the real integrator: seconds a draw-weight stone
+// takes from hog line to tee. Keen ice reads low; the readout is this number.
+let iceCache = null;
+export function iceReadout() {
+  if (iceCache) return iceCache;
+  const s = makeStone("ice", HACK_X, 0);
+  s.vx = defaultSpeedForCall("DRAW"); s.handle = 1;
+  let t = 0, hogT = null;
+  while (speedOf(s) > 0.045 && t < 40) {
+    stepStone(s, 1 / 120, 0); t += 1 / 120;
+    if (hogT === null && s.x >= HOG_X) hogT = t;
+    if (s.x >= HOUSE.x) break;
+  }
+  const seconds = Math.round((t - (hogT || 0)) * 10) / 10;
+  iceCache = { seconds, label: seconds < 14 ? "keen" : seconds < 17 ? "true" : "heavy" };
+  return iceCache;
 }

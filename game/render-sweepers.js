@@ -25,8 +25,9 @@ export function drawSweepers(ctx, stone, t, intensity = 1, team = "red") {
   const p = toScreen(stone.x, stone.y);
   const kit = team === "red" ? "#c22e20" : "#d9a416";
   const stroke = Math.sin(t * 13) * 10 * intensity;
+  // Both sweepers trail behind-left of the stone so the counter stays visible.
   for (const side of [-1, 1]) {
-    const fx = p.x + side * 58 + stroke * side * 0.4, fy = p.y + 62;
+    const fx = p.x - 74 + side * 24 + stroke * side * 0.4, fy = p.y + 80 + (side > 0 ? 24 : 0);
     // Brush: shaft from hands to a head scrubbing the ice ahead of the stone.
     const headX = p.x + 24 + stroke, headY = p.y + side * 10;
     ctx.strokeStyle = "#5a3a1c"; ctx.lineWidth = 4; ctx.lineCap = "round";
@@ -35,14 +36,14 @@ export function drawSweepers(ctx, stone, t, intensity = 1, team = "red") {
     ctx.fillRect(-13, -4, 26, 8); ctx.restore();
     ctx.fillStyle = "rgba(255,255,255,0.55)";
     for (let i = 0; i < 5; i++) ctx.fillRect(headX - 12 + i * 6, headY + 5 + (i % 2) * 3, 3, 2);
-    figure(ctx, fx, fy, 98, kit, 0.34 * side * 0.4 + 0.22, 0.95, 15);
+    figure(ctx, fx, fy, 104, kit, 0.34 * side * 0.4 + 0.22, 0.95, 15);
   }
 }
 export function drawDeliverer(ctx, t, team = "red", slide = 0) {
   const p = toScreen(2 + slide * 3.2, 0);
   const kit = team === "red" ? "#c22e20" : "#d9a416";
   // Low lunge: trailing leg stretched back, stone hand forward.
-  ctx.save(); ctx.translate(p.x - 6, p.y + 26); ctx.lineCap = "round";
+  ctx.save(); ctx.translate(p.x - 38, p.y + 30); ctx.lineCap = "round";
   ctx.strokeStyle = "#26313d"; ctx.lineWidth = 9;
   ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(-46, -4); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(20, -8); ctx.lineTo(20, 2); ctx.stroke();
@@ -55,7 +56,7 @@ export function drawDeliverer(ctx, t, team = "red", slide = 0) {
   ctx.restore();
 }
 export function drawSkip(ctx, t, team = "yellow", pointing = true) {
-  const p = toScreen(26.9, -3.4);
+  const p = toScreen(29.3, -1.1);
   const kit = team === "red" ? "#c22e20" : "#d9a416";
   figure(ctx, p.x, p.y + 40, 92, kit, -0.06, pointing ? 2.6 : 1.2, 13);
   // Broom held upright as the target.

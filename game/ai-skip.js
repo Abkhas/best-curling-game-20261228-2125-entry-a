@@ -35,7 +35,7 @@ export function chooseAiShot(m, rng = Math.random) {
   }
   // Aim point offset against curl; error shrinks with skip skill.
   const err = (1 - skill) * 0.85;
-  const aimY = target.y + 0.95 + gauss(rng) * err; // handle +1 curls toward -y late
+  const aimY = target.y + 1.65 + gauss(rng) * err; // handle +1 curls toward -y late, aim wide
   const stopX = call === "HIT" ? 30.5 : call === "PEEL" ? 34 : target.x + gauss(rng) * err * 1.6;
   return { call, plan, confidence, target, aimY, handle: 1,
     speed: speedForStopX(Math.max(17, stopX)), redInHouse: redInHouse.length };

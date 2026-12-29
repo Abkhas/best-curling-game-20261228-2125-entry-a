@@ -1,6 +1,6 @@
 // BURIED match state: 8 ends, 16 stones an end, hammer, rival skip ladder.
 // World units are stylised metres: hack at x=2, house centre x=24, sheet width y in [-4.3, 4.3].
-export const HOUSE = { x: 24, y: 0, r12: 3.2, r8: 2.15, r4: 1.1, button: 0.34 };
+export const HOUSE = { x: 24, y: 0, r12: 3.55, r8: 2.4, r4: 1.25, button: 0.4 };
 export const STONE_R = 0.42;
 export const HACK_X = 2, HOG_X = 11.5, BACK_X = 28.6, SIDE_Y = 4.3;
 export const CALLS = ["DRAW", "GUARD", "FREEZE", "HIT", "PEEL"];
