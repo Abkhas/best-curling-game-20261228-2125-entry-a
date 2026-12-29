@@ -3,7 +3,22 @@
 // contact shadows, frost haze, one glowing button. Warm palette kept; the
 // diagonal tilt is gone so the sheet reads as a curling sheet at judge size.
 import { HOUSE, STONE_R, HOG_X, BACK_X } from "./match-state.js";
-export const VIEW = { w: 1024, h: 640, scale: 30, angle: -0.045, ox: 28, oy: 384 };
+// Broadcast cameras: FULL sheet for delivery/aim (hack to house), HOUSE-END
+// zoom for the dying stone — the rings dominate the frame the way a TV
+// close camera frames them, true circles at both scales.
+export const CAMERAS = {
+  full: { scale: 31, angle: -0.03, ox: 20, oy: 338 },
+  house: { scale: 44, angle: 0, ox: -356, oy: 302 },
+};
+export const VIEW = { w: 1024, h: 640, ...CAMERAS.full };
+let camTarget = CAMERAS.full;
+export function setCamera(name, snap = false) {
+  camTarget = CAMERAS[name] || CAMERAS.full;
+  if (snap) Object.assign(VIEW, camTarget);
+}
+export function stepCamera() {
+  for (const k of ["scale", "angle", "ox", "oy"]) VIEW[k] += (camTarget[k] - VIEW[k]) * 0.07;
+}
 export function toScreen(x, y) {
   const c = Math.cos(VIEW.angle), s = Math.sin(VIEW.angle);
   const px = x * VIEW.scale, py = -y * VIEW.scale;
@@ -47,7 +62,7 @@ export function drawRink(ctx, t) {
   poly(ctx, corners, "#7a4a22");
   const ice = [[-1.2, -4.35], [29.8, -4.35], [29.8, 4.35], [-1.2, 4.35]].map(([x, y]) => toScreen(x, y));
   const ig = ctx.createLinearGradient(0, 90, 0, VIEW.h);
-  ig.addColorStop(0, "#a8dcd8"); ig.addColorStop(0.55, "#74b8bc"); ig.addColorStop(1, "#4f96a3");
+  ig.addColorStop(0, "#e3f2ef"); ig.addColorStop(0.55, "#b7dedd"); ig.addColorStop(1, "#84bcc4");
   poly(ctx, ice, ig);
   // Free-guard zone: shaded band, hog line to house front — the rule is on-sheet.
   const fgz = [[HOG_X, -4.35], [HOUSE.x - HOUSE.r12, -4.35],
@@ -94,7 +109,7 @@ export function drawRink(ctx, t) {
   ctx.beginPath(); ctx.roundRect(hack.x - 20, hack.y - 7, 40, 14, 4); ctx.fill();
   ctx.fillStyle = "#e8f4f2";
   ctx.fillRect(hack.x - 14, hack.y - 7, 6, 14); ctx.fillRect(hack.x + 8, hack.y - 7, 6, 14);
-  pill(ctx, hack.x - 4, hack.y + 38, "HACK", "rgba(26,18,10,0.78)", "#ffe9c4", 13);
+  if (hack.x > 30) pill(ctx, hack.x - 4, hack.y + 38, "HACK", "rgba(26,18,10,0.78)", "#ffe9c4", 13);
   // Frost haze at sheet edges.
   ctx.save();
   const hz = ctx.createLinearGradient(0, VIEW.h - 120, 0, VIEW.h);
@@ -107,7 +122,7 @@ export function drawHouse(ctx, t) {
   // True circles (uniform scale + rotation only) — never an ellipse.
   ctx.save();
   ctx.shadowColor = "rgba(20,60,80,0.35)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-  ring(HOUSE.r12, "#2e6da8"); ctx.restore();
+  ring(HOUSE.r12, "#1f5fa8"); ctx.restore();
   ring(HOUSE.r8, "#eef6f4"); ring(HOUSE.r4, "#c23b2e");
   const glow = 0.55 + Math.sin(t * 2.4) * 0.12;
   const g = ctx.createRadialGradient(c.x, c.y, 1, c.x, c.y, HOUSE.button * s * 2.6);
@@ -151,14 +166,14 @@ export function drawTrail(ctx, rawTrail, colour = "rgba(53,224,255,0.95)") {
   }
   trail.push(rawTrail[rawTrail.length - 1]);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  const passes = [["rgba(16,60,80,0.5)", 9], [colour, 0], ["rgba(255,255,255,0.95)", -7]];
+  const passes = [["rgba(16,60,80,0.45)", 10], [colour, 0], ["rgba(255,255,255,0.95)", -13]];
   for (const [style, extra] of passes) {
     for (let i = 1; i < trail.length; i++) {
       const a = toScreen(trail[i - 1].x, trail[i - 1].y), b = toScreen(trail[i].x, trail[i].y);
       const f = i / trail.length;
       ctx.strokeStyle = extra === 0
         ? style.replace(/[\d.]+\)$/, `${0.25 + 0.7 * f})`) : style;
-      ctx.lineWidth = Math.max(2, 5 + 13 * f + extra);
+      ctx.lineWidth = Math.max(3, 11 + 27 * f + extra * 1.6);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
   }

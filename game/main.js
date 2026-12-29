@@ -4,15 +4,15 @@
 import { HOUSE, HACK_X, HOG_X, CALLS, SKIPS, createMatch, nextTurn, lyingCount,
   priceCalls, callHeadline, distToButton, isGuard, stonesLeft } from "./match-state.js";
 import { makeStone, stepWorld, anyMoving, speedOf, simulateGhost, outOfPlay } from "./physics-curl.js";
-import { defaultSpeedForCall, bandForSpeed } from "./weight-call.js";
+import { defaultSpeedForCall, bandForSpeed, physicsReadout, iceReadout } from "./weight-call.js";
 import { createSweepState, updateSweep, sweepReadout } from "./sweeping.js";
 import { chooseAiShot } from "./ai-skip.js";
 import { scoreEnd, measureCall, endHeadline } from "./end-scoring.js";
-import { drawRink, drawStone, drawTrail, toScreen, toWorld, VIEW } from "./render-ice.js";
+import { drawRink, drawStone, drawTrail, toScreen, toWorld, VIEW, setCamera, stepCamera } from "./render-ice.js";
 import { drawSweepers, drawDeliverer, drawSkip } from "./render-sweepers.js";
-import { drawBroadcastStrip, drawEndsGrid, drawTitle, drawLying, drawPricedOptions,
-  drawCallBar, drawWeightGauge, drawAiChip, drawSweepReadout, drawBanner,
-  drawFooter } from "./hud-scoreboard.js";
+import { drawBroadcastStrip, drawSubBand, drawPricedOptions,
+  drawCallBar, drawWeightGauge, drawPhysicsChips, drawSweepReadout, drawBanner,
+  drawFooter, ladderLine } from "./hud-scoreboard.js";
 import { bindInput, createInputState } from "./input-delivery.js";
 import { createShaderPost } from "./shader-post.js";
 import { sfx, toggleMute, ensureAudio } from "./audio-rink.js";
@@ -144,13 +144,13 @@ function poseShot(name) {
       { red: 1, yellow: 0, hammer: "yellow" }, { red: 0, yellow: 1, hammer: "red" },
       { red: 2, yellow: 0, hammer: "yellow" }, { red: 0, yellow: 2, hammer: "red" }];
     m.thrown = { red: 7, yellow: 8 };
-    poseStone("red", HOUSE.x - 4.35, -0.75);            // the guard
+    poseStone("red", HOUSE.x - 5.0, -0.9);              // the guard, clear of the sweepers
     poseStone("red", HOUSE.x - 0.25, 0.18);             // counter buried behind it
     poseStone("yellow", HOUSE.x + 1.55, -1.25);
     poseStone("yellow", HOUSE.x + 2.3, 0.95);
     poseStone("yellow", HOUSE.x - 1.7, -2.15);
     poseStone("red", HOUSE.x + 2.75, -0.4);
-    const dying = poseStone("red", HOUSE.x - 1.7, 1.15, 1.9);
+    const dying = poseStone("red", HOUSE.x - 1.15, 1.0, 1.9);
     dying.vx = 1.15; dying.vy = -0.32; dying.moving = true;
     dying.trail = [...ghostTrailTo(2.6, defaultSpeedForCall("DRAW"), dying.x), { x: dying.x, y: dying.y }];
     liveStone = dying; shotTeam = "red"; state = "posed";
@@ -193,13 +193,14 @@ function poseShot(name) {
       { red: 2, yellow: 0, hammer: "yellow" }, { red: 0, yellow: 2, hammer: "red" },
       { red: 2, yellow: 0, hammer: "yellow", steal: true }];
     m.thrown = { red: 8, yellow: 8 };
-    poseStone("red", HOUSE.x - 0.32, 0.22);
+    const stealStone = poseStone("red", HOUSE.x - 0.32, 0.22);
+    stealStone.trail = [...ghostTrailTo(2.4, defaultSpeedForCall("DRAW"), stealStone.x), { x: stealStone.x, y: stealStone.y }];
     poseStone("yellow", HOUSE.x + 0.42, -0.3);
     poseStone("red", HOUSE.x + 1.35, 0.85);
     poseStone("yellow", HOUSE.x - 3.9, 0.5);
     poseStone("yellow", HOUSE.x + 2.4, -1.4);
     state = "posed"; aiPlan = null;
-    banner = { text: "STEAL 2", sub: "measure: 15cm vs 20cm to the button — 5cm decides · 7–5", bx: 290, by: 452, bw: 520 };
+    banner = { text: "STEAL 2", sub: "measure: 15cm vs 20cm to the button — 5cm decides · 7–5", bx: 252, by: 502, bw: 520 };
   }
 }
 // ---- input ----
@@ -259,6 +260,12 @@ function update(dt) {
 // ---- draw ----
 function draw() {
   const t = clock;
+  // Broadcast camera: full sheet to deliver, house-end zoom as it dies.
+  if (posed) setCamera(posed === "aim" ? "full" : "house", true);
+  else if (state === "sliding" && liveStone) setCamera(liveStone.x > 13 ? "house" : "full");
+  else if (state === "endBanner" || state === "matchEnd") setCamera("house");
+  else setCamera("full");
+  stepCamera();
   drawRink(sctx, t);
   // Replay ghost of the last shot.
   if (showReplay && replay) {
@@ -269,7 +276,7 @@ function draw() {
   if (state === "aim" || state === "posedAim") {
     const dy = aimY, dx = HOUSE.x - HACK_X, len = Math.hypot(dx, dy);
     const ghost = simulateGhost(HACK_X, 0, speed * dx / len, speed * dy / len, handle);
-    sctx.strokeStyle = "rgba(53,224,255,0.95)"; sctx.lineWidth = 7; sctx.setLineDash([14, 9]);
+    sctx.strokeStyle = "rgba(53,224,255,0.95)"; sctx.lineWidth = 13; sctx.setLineDash([14, 9]);
     sctx.beginPath();
     ghost.path.forEach((p, i) => { const s = toScreen(p.x, p.y); i ? sctx.lineTo(s.x, s.y) : sctx.moveTo(s.x, s.y); });
     sctx.stroke(); sctx.setLineDash([]);
@@ -301,18 +308,28 @@ function draw() {
     sctx.strokeStyle = "#fff"; sctx.lineWidth = 2.5; sctx.setLineDash([5, 4]);
     sctx.beginPath(); sctx.moveTo(a.x, a.y); sctx.lineTo(b.x, b.y); sctx.moveTo(a.x, a.y); sctx.lineTo(c.x, c.y); sctx.stroke();
     sctx.setLineDash([]);
-    sctx.fillStyle = "#fff"; sctx.font = "900 17px system-ui, sans-serif";
-    sctx.fillText("15cm", b.x - 44, b.y - 14); sctx.fillText("20cm", c.x + 16, c.y + 22);
+    sctx.font = "900 17px system-ui, sans-serif";
+    for (const [txt, lx, ly] of [["15cm", b.x - 96, b.y - 34], ["20cm", c.x + 34, c.y + 40]]) {
+      sctx.fillStyle = "rgba(20,12,6,0.88)";
+      sctx.beginPath(); sctx.roundRect(lx - 8, ly - 20, 66, 28, 8); sctx.fill();
+      sctx.fillStyle = "#ffe9a8"; sctx.fillText(txt, lx, ly);
+    }
   }
   if (shader.ok) shader.draw(t);
   drawHud(t, lying);
 }
+function physicsChips(extra) {
+  const ph = physicsReadout(), ice = iceReadout();
+  const chips = [`CURL ${ph.curlM.toFixed(1)}m LATE BEND`, `ICE ${ice.seconds}s HOG→TEE · ${ice.label.toUpperCase()}`];
+  if (extra) chips.push(extra);
+  return chips;
+}
 function drawHud(t, lying) {
   hctx.clearRect(0, 0, VIEW.w, VIEW.h);
   drawBroadcastStrip(hctx, m);
-  drawTitle(hctx);
-  drawEndsGrid(hctx, m);
+  const prices = priceCalls(m, "red");
   if (state === "menu") {
+    drawSubBand(hctx, m, null, "", null);
     drawBanner(hctx, "BURIED", "come around the guard · bury the second counter · 8 ends vs 4 rival skips");
     hctx.fillStyle = "#fff6e6"; hctx.font = "700 16px system-ui, sans-serif"; hctx.textAlign = "center";
     SKIPS.forEach((s, i) => hctx.fillText(`${i + 1}. ${s.name} — ${s.club} · ${s.nerve}`, 512, 386 + i * 26));
@@ -322,49 +339,49 @@ function drawHud(t, lying) {
     drawFooter(hctx, "1–5 call · mouse aim · W/S weight · Q/E handle · SPACE release · hold SPACE/mouse to sweep · R replay · M mute");
     return;
   }
-  const prices = priceCalls(m, "red");
+  const liveChip = liveStone
+    ? `STONE ${speedOf(liveStone).toFixed(1)} m/s · ${Math.round(distToButton(liveStone) * 38)}cm TO BUTTON` : null;
   if (posed === "cover") {
-    drawLying(hctx, { team: "red", count: 2 }, "counter buried behind the guard");
-    drawAiChip(hctx, m, aiPlan);
+    drawSubBand(hctx, m, { team: "red", count: 2 }, "counter buried", aiPlan);
     drawSweepReadout(hctx, sweep);
-    drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost rest = four-foot", sweep);
-    drawPricedOptions(hctx, ["DRAW: SCORE 2 IF IT DIES IN THE FOUR-FOOT", "HIT: BLANK + HAMMER LOST IF IT ROLLS OUT"]);
+    drawPhysicsChips(hctx, physicsChips(liveChip));
+    drawPricedOptions(hctx, ["DRAW: SCORE 3 IF IT DIES IN THE FOUR-FOOT", "HIT: BLANK + HAMMER LOST IF IT ROLLS OUT"]);
     drawCallBar(hctx, m, call, prices);
+    drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost = four-foot");
   } else if (posed === "aim") {
-    drawLying(hctx, lying, "their counter buried — come around");
-    drawAiChip(hctx, m, aiPlan);
-    drawWeightGauge(hctx, speed, bandForSpeed(speed), "called TEE weight · ghost = rest", sweep);
+    drawSubBand(hctx, m, lying, "come around", aiPlan);
+    drawPhysicsChips(hctx, physicsChips("GHOST = SAME PHYSICS"));
     drawPricedOptions(hctx, [callHeadline(m, "red", call), `risk: ${prices[call].risk}`]);
     drawCallBar(hctx, m, call, prices);
+    drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost = rest");
   } else if (posed === "sweep") {
-    drawLying(hctx, lying, "sweep it in behind the guard");
-    drawAiChip(hctx, m, aiPlan);
+    drawSubBand(hctx, m, lying, "sweep it in", aiPlan);
     drawSweepReadout(hctx, sweep);
-    drawWeightGauge(hctx, speed, bandForSpeed(speed), "draw weight · dying at the eight-foot", sweep);
+    drawPhysicsChips(hctx, physicsChips(liveChip));
     drawPricedOptions(hctx, ["SWEEP +0.4m: LYING 2 BEHIND THE GUARD", "LET IT DIE: THEY FREEZE, STEAL LIVE"]);
     drawCallBar(hctx, m, call, prices);
+    drawWeightGauge(hctx, speed, bandForSpeed(speed), "at eight-foot");
   } else if (posed === "measure") {
-    drawLying(hctx, { team: "red", count: 2 }, "measure decides the steal");
-    drawPricedOptions(hctx, ["STEAL 2 — HAMMER WAS THEIRS", "5cm TO THE BUTTON DECIDES IT"]);
+    drawSubBand(hctx, m, { team: "red", count: 2 }, "measure decides", null);
+    drawPhysicsChips(hctx, physicsChips("MEASURE 15cm vs 20cm"));
   } else {
-    if (lying.team) {
-      const cm = Math.round(distToButton(lying.closest) * 38);
-      drawLying(hctx, lying, `closest ${cm}cm to the button`);
-    }
-    if (aiPlan && state !== "menu") drawAiChip(hctx, m, aiPlan);
+    const sub = lying.team ? `closest ${Math.round(distToButton(lying.closest) * 38)}cm` : "";
+    drawSubBand(hctx, m, lying, sub, aiPlan);
+    drawPhysicsChips(hctx, physicsChips(liveChip));
     if (state === "aim") {
       drawPricedOptions(hctx, [callHeadline(m, "red", call), `risk: ${prices[call].risk}`]);
       const dy = aimY, dx = HOUSE.x - HACK_X, len = Math.hypot(dx, dy);
       const ghost = simulateGhost(HACK_X, 0, speed * dx / len, speed * dy / len, handle);
       const cm = Math.round(Math.hypot(ghost.rest.x - HOUSE.x, ghost.rest.y) * 38);
-      drawWeightGauge(hctx, speed, bandForSpeed(speed), `ghost rest ${cm}cm from button`, sweep);
       drawCallBar(hctx, m, call, prices);
+      drawWeightGauge(hctx, speed, bandForSpeed(speed), `ghost rest ${cm}cm from button`);
     }
     if (state === "sliding" && liveStone) {
       const cm = Math.round(distToButton(liveStone) * 38);
       drawPricedOptions(hctx, [`${cm}cm TO THE BUTTON AND DYING`, sweepReadout(sweep).toUpperCase() + " — HOLD TO SWEEP"]);
       if (sweep.active > 0.25) drawSweepReadout(hctx, sweep);
-      drawWeightGauge(hctx, speed, bandForSpeed(speed), "hold SPACE / mouse to sweep", sweep);
+      drawCallBar(hctx, m, call, prices);
+      drawWeightGauge(hctx, speed, bandForSpeed(speed), "hold SPACE / mouse to sweep");
     }
     if (state === "aiAim" && aiPlan) {
       drawPricedOptions(hctx, [`${m.skip.name} CALLS ${aiPlan.call} · ${aiPlan.confidence}%`, aiPlan.plan]);
@@ -373,10 +390,10 @@ function drawHud(t, lying) {
   if (banner && (posed || bannerTimer > 0 || state === "matchEnd")) drawBanner(hctx, banner.text, banner.sub, banner.bx, banner.by, banner.bw);
   if (m.message && !posed) {
     hctx.fillStyle = "#ffb59d"; hctx.font = "800 14px system-ui, sans-serif";
-    hctx.fillText(m.message, 22, 540);
+    hctx.fillText(m.message, 22, 488);
   }
   drawFooter(hctx, posed
-    ? "free-guard zone enforced · hog line · blank keeps hammer · steal / force / blank priced live"
+    ? `${ladderLine(m)} · free-guard enforced · hog line · blank keeps hammer · steal/force/blank priced live`
     : "1–5 call · mouse aim · W/S weight · Q/E handle · SPACE release, hold to sweep · R replay · M mute");
 }
 function frame(now) {

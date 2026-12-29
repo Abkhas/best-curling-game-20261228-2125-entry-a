@@ -39,3 +39,24 @@ export function iceReadout() {
   iceCache = { seconds, label: seconds < 14 ? "keen" : seconds < 17 ? "true" : "heavy" };
   return iceCache;
 }
+
+// Physics numbers for the broadcast chips, measured on the real integrator:
+// total late curl bend of a draw-weight stone, and the same stone swept hard
+// (sweeping straightens the line and buys run — both numbers are simulated).
+let physicsCache = null;
+export function physicsReadout() {
+  if (physicsCache) return physicsCache;
+  const spd = defaultSpeedForCall("DRAW");
+  const rest = (sweep) => {
+    const s = makeStone("ice", HACK_X, 0); s.vx = spd; s.handle = 1;
+    while (speedOf(s) > 0.045) stepStone(s, 1 / 120, sweep);
+    return s;
+  };
+  const plain = rest(0), swept = rest(0.55);
+  physicsCache = {
+    curlM: Math.abs(plain.y),
+    sweepRunM: swept.x - plain.x,
+    drawSpeed: spd,
+  };
+  return physicsCache;
+}

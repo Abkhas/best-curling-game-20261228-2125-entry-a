@@ -8,12 +8,15 @@
 the four-foot or hit and lose hammer: 8 ends, 16 stones, 5 shot calls,
 4 rival skips, measure and replay.**
 
-A complete original curling game in a warm dawn club: diagonal sheet,
-house large right-of-centre with true circles, two big sweepers leaning
-into the brush beside the dying stone. Every shot is priced before
-release — giant **LYING 2**, `DRAW: SCORE 2 IF IT DIES IN THE FOUR-FOOT /
-HIT: BLANK + HAMMER LOST IF IT ROLLS OUT`, distance-to-button in cm
-ticking as the stone dies, sweep stamina as metres you can still buy.
+A complete original curling game in a warm dawn club, shot like a TV
+broadcast: full sheet to deliver from the hack, then the camera zooms to
+the house end as the stone dies — rings dominating the frame, true
+circles, a fat cyan brush trail bending in, two big sweepers leaning
+into the brush. HUD lives in broadcast bands off the ice. Every shot is
+priced before release — giant **LYING 2**, `DRAW: SCORE 3 IF IT DIES IN
+THE FOUR-FOOT / HIT: BLANK + HAMMER LOST IF IT ROLLS OUT`, measured
+physics chips on-sheet (curl bend in metres, ice speed hog→tee, live
+stone speed and cm to the button), sweep stamina as metres you can buy.
 
 Classic rules, enforced: 8 ends × 16 stones, hammer passes on score and
 a blank keeps hammer, free-guard zone (no guard removed before stone
