@@ -28,16 +28,22 @@ export function drawBroadcastStrip(ctx, m) {
   const ice = iceReadout();
   ctx.fillStyle = "#aef0c0"; ctx.font = "900 15px system-ui, sans-serif";
   ctx.fillText(`ICE ${ice.seconds}s`, 922, 30);
-  ctx.fillStyle = "#ffe9c4"; ctx.font = "700 11px system-ui, sans-serif";
+  ctx.fillStyle = "#ffe9c4";
+  let iceSize = 11;
+  ctx.font = `700 ${iceSize}px system-ui, sans-serif`;
+  while (ctx.measureText(`hog→tee · ${ice.sheet.name}`).width > 100 && iceSize > 8) {
+    iceSize -= 0.5; ctx.font = `700 ${iceSize}px system-ui, sans-serif`;
+  }
   ctx.fillText(`hog→tee · ${ice.sheet.name}`, 922, 47);
 }
 // Sub-band: title + scale counts | giant LYING | ends grid | AI skip read.
 export function drawSubBand(ctx, m, lying, subline, aiPlan) {
   ctx.fillStyle = "rgba(24,14,7,0.92)"; ctx.fillRect(0, 59, 1024, 54);
-  ctx.fillStyle = "#fff3da"; ctx.font = "900 34px Georgia, serif";
-  ctx.fillText("BURIED", 18, 94);
+  ctx.fillStyle = "#fff3da"; ctx.font = "900 40px Georgia, serif";
+  ctx.fillText("BURIED", 18, 93);
+  ctx.fillStyle = "#c23b2e"; ctx.fillRect(20, 99, 148, 3);
   ctx.fillStyle = "#ffd9a0"; ctx.font = "800 11px system-ui, sans-serif";
-  ctx.fillText("8 ENDS · 5 CALLS · 4 SKIPS · 4 ICE SHEETS", 20, 109);
+  ctx.fillText("8 ENDS · 5 CALLS · 4 SKIPS · 4 ICE SHEETS", 20, 111);
   if (lying && lying.team) {
     const colour = lying.team === "red" ? "#ff5a44" : "#ffd94d";
     ctx.fillStyle = "#ffe9c4"; ctx.font = "800 11px system-ui, sans-serif";
@@ -71,7 +77,7 @@ export function drawSubBand(ctx, m, lying, subline, aiPlan) {
   if (aiPlan) {
     const ax = 814;
     ctx.fillStyle = "#ffd94d"; ctx.font = "900 14.5px system-ui, sans-serif";
-    ctx.fillText(`AI SKIP BRAIN · ${aiPlan.call} ${aiPlan.confidence}%`, ax, 78);
+    ctx.fillText(aiPlan.header || `AI SKIP BRAIN · ${aiPlan.call} ${aiPlan.confidence}%`, ax, 78);
     ctx.fillStyle = "#fff6e6"; ctx.font = "800 13px system-ui, sans-serif";
     wrap(ctx, aiPlan.plan.replace(/^read: /, ""), ax, 94, 198, 14, 2);
   }
@@ -163,9 +169,22 @@ export function drawWeightGauge(ctx, speed, band, restLabel) {
 export function drawBanner(ctx, text, sub = "", bx = 262, by = 252, bw = 500) {
   plate(ctx, bx, by, bw, sub ? 112 : 84, "rgba(30,16,8,0.94)");
   ctx.textAlign = "center";
-  ctx.fillStyle = "#ffe9a8"; ctx.font = "900 58px Georgia, serif";
+  // Auto-fit: long match-result headlines shrink to the plate, never clip.
+  let size = 58;
+  ctx.font = `900 ${size}px Georgia, serif`;
+  while (ctx.measureText(text).width > bw - 36 && size > 30) {
+    size -= 2; ctx.font = `900 ${size}px Georgia, serif`;
+  }
+  ctx.fillStyle = "#ffe9a8";
   ctx.fillText(text, bx + bw / 2, by + 62);
-  if (sub) { ctx.fillStyle = "#fff6e6"; ctx.font = "800 18px system-ui, sans-serif"; ctx.fillText(sub, bx + bw / 2, by + 94); }
+  if (sub) {
+    let subSize = 18;
+    ctx.font = `800 ${subSize}px system-ui, sans-serif`;
+    while (ctx.measureText(sub).width > bw - 28 && subSize > 12) {
+      subSize -= 1; ctx.font = `800 ${subSize}px system-ui, sans-serif`;
+    }
+    ctx.fillStyle = "#fff6e6"; ctx.fillText(sub, bx + bw / 2, by + 94);
+  }
   ctx.textAlign = "left";
 }
 export function drawFooter(ctx, text) {
@@ -177,11 +196,16 @@ export function ladderLine(m, ladder = null) {
   const beaten = ladder ? ladder.beaten : [];
   const parts = SKIPS.map((s, i) => {
     const name = s.name.split(" ").slice(-1)[0];
-    const mark = beaten.includes(i) ? "✓" : i === m.skipIndex ? "◀" : i > m.skipIndex ? "LOCKED " : "";
+    const mark = beaten.includes(i) ? "✓"
+      : i === m.skipIndex ? "◀"
+      : beaten.includes(i - 1) ? "◀ NEXT "
+      : i > m.skipIndex ? "LOCKED " : "";
     const star = ladder && ladder.stars[i] ? "★" : "";
     return `${mark}${name}${star}`;
   });
   const next = SKIPS[m.skipIndex + 1];
-  const tail = next ? ` — beat ${m.skip.name.split(" ").slice(-1)[0]} to unlock ${next.name.split(" ").slice(-1)[0]}` : " — champion's sheet";
+  const tail = !next ? " — champion's sheet"
+    : beaten.includes(m.skipIndex) ? ` — ${next.name.split(" ").slice(-1)[0]} unlocked next`
+    : ` — beat ${m.skip.name.split(" ").slice(-1)[0]} to unlock ${next.name.split(" ").slice(-1)[0]}`;
   return `BONSPIEL LADDER ${parts.join(" · ")}${tail}`;
 }

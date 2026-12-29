@@ -23,7 +23,9 @@ steering that nudges the line while you brush. While a stone dies, a
 live rest projection (same physics integrator) marks where it rests
 if let die vs if swept — `LET DIE → EIGHT-FOOT` against
 `SWEEP → FOUR-FOOT +0.4m` — and counting stones are numbered on the
-ice so the lying count is countable at a glance.
+ice so the lying count is countable at a glance. The final end
+resolves on the ice — steal, measure, match result and the next
+skip unlocked in one frame.
 
 Classic rules, enforced: 8 ends × 16 stones, hammer passes on score and
 a blank keeps hammer, free-guard zone (no guard removed before stone

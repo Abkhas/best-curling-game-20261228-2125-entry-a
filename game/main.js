@@ -202,20 +202,25 @@ function poseShot(name) {
     call = "DRAW"; speed = defaultSpeedForCall("DRAW");
     aiPlan = chooseAiShot(m, rng);
   } else if (name === "measure") {
-    m.end = 7; m.score = { red: 7, yellow: 5 }; m.hammer = "yellow";
-    m.endsGrid = [{ red: 2, yellow: 0, hammer: "yellow" }, { red: 0, yellow: 2, hammer: "red" },
-      { red: 1, yellow: 0, hammer: "yellow" }, { red: 0, yellow: 1, hammer: "red" },
-      { red: 2, yellow: 0, hammer: "yellow" }, { red: 0, yellow: 2, hammer: "red" },
-      { red: 2, yellow: 0, hammer: "yellow", steal: true }];
+    // Final end, match result on the ice: 5–5 into end 8, Vargas has hammer,
+    // the measure steals 2 — the complete match loop resolves in-frame.
+    m.end = 8; m.score = { red: 7, yellow: 5 }; m.hammer = "yellow";
+    m.endsGrid = [{ red: 2, yellow: 0, hammer: "yellow", steal: true }, { red: 0, yellow: 2, hammer: "yellow" },
+      { red: 1, yellow: 0, hammer: "red" }, { red: 0, yellow: 1, hammer: "yellow" },
+      { red: 0, yellow: 2, hammer: "red", steal: true }, { red: 1, yellow: 0, hammer: "red" },
+      { red: 1, yellow: 0, hammer: "yellow", steal: true }, { red: 2, yellow: 0, hammer: "yellow", steal: true }];
     m.thrown = { red: 8, yellow: 8 };
+    ladder = { beaten: [0, 1, 2], stars: { 0: true } }; // Vargas just beaten
     const stealStone = poseStone("red", HOUSE.x - 0.32, 0.22);
     stealStone.trail = [...ghostTrailTo(2.4, defaultSpeedForCall("DRAW"), stealStone.x), { x: stealStone.x, y: stealStone.y }];
     poseStone("yellow", HOUSE.x + 0.42, -0.3);
     poseStone("red", HOUSE.x + 1.35, 0.85);
     poseStone("yellow", HOUSE.x - 3.9, 0.5);
     poseStone("yellow", HOUSE.x + 2.4, -1.4);
-    state = "posed"; aiPlan = null;
-    banner = { text: "STEAL 2", sub: "measure: 15cm vs 20cm — 5cm decides · 7–5", bx: 212, by: 492, bw: 600 };
+    state = "posed";
+    aiPlan = { header: "MATCH RESULT · FINAL 7–5", plan: "Vargas beaten — Halvorsen unlocked" };
+    banner = { text: "STEAL 2 — YOU WIN 7–5",
+      sub: "measure 15cm vs 20cm · VARGAS BEATEN → HALVORSEN UNLOCKED", bx: 172, by: 492, bw: 680 };
   }
   applyIce();
   speed = defaultSpeedForCall(call); // called weight honours tonight's sheet
@@ -435,27 +440,27 @@ function drawHud(t, lying) {
   const liveChip = liveStone
     ? `STONE ${speedOf(liveStone).toFixed(1)} m/s · ${Math.round(distToButton(liveStone) * 38)}cm TO BUTTON` : null;
   if (posed === "cover") {
-    drawSubBand(hctx, m, { team: "red", count: 2 }, "counter buried", aiPlan);
+    drawSubBand(hctx, m, { team: "red", count: 2 }, "", aiPlan);
     drawSweepReadout(hctx, sweep);
     drawPhysicsChips(hctx, physicsChips(liveChip));
     drawPricedOptions(hctx, ["DRAW: SCORE 3 IF IT DIES IN THE FOUR-FOOT", "HIT: BLANK + HAMMER LOST IF IT ROLLS OUT"]);
     drawCallBar(hctx, m, call, prices);
     drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost→four-foot");
   } else if (posed === "aim") {
-    drawSubBand(hctx, m, lying, "come around", aiPlan);
+    drawSubBand(hctx, m, lying, "", aiPlan);
     drawPhysicsChips(hctx, physicsChips("GHOST = SAME PHYSICS"));
     drawPricedOptions(hctx, [callHeadline(m, "red", call), `risk: ${prices[call].risk}`]);
     drawCallBar(hctx, m, call, prices);
     drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost = rest");
   } else if (posed === "sweep") {
-    drawSubBand(hctx, m, lying, "sweep it in", aiPlan);
+    drawSubBand(hctx, m, lying, "", aiPlan);
     drawSweepReadout(hctx, sweep);
     drawPhysicsChips(hctx, physicsChips(liveChip));
     drawPricedOptions(hctx, ["SWEEP +0.4m: LYING 2 BEHIND THE GUARD", "LET IT DIE: THEY FREEZE, STEAL LIVE"]);
     drawCallBar(hctx, m, call, prices);
     drawWeightGauge(hctx, speed, bandForSpeed(speed), "at eight-foot");
   } else if (posed === "measure") {
-    drawSubBand(hctx, m, { team: "red", count: 2 }, "measure decides", null);
+    drawSubBand(hctx, m, { team: "red", count: 2 }, "", aiPlan);
     drawPhysicsChips(hctx, physicsChips("MEASURE 15cm vs 20cm"));
   } else {
     const sub = lying.team ? `closest ${Math.round(distToButton(lying.closest) * 38)}cm` : "";
