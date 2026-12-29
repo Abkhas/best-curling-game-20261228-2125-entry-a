@@ -215,7 +215,7 @@ function poseShot(name) {
     poseStone("yellow", HOUSE.x - 3.9, 0.5);
     poseStone("yellow", HOUSE.x + 2.4, -1.4);
     state = "posed"; aiPlan = null;
-    banner = { text: "STEAL 2", sub: "measure: 15cm vs 20cm to the button — 5cm decides · 7–5", bx: 252, by: 502, bw: 520 };
+    banner = { text: "STEAL 2", sub: "measure: 15cm vs 20cm — 5cm decides · 7–5", bx: 212, by: 492, bw: 600 };
   }
   applyIce();
   speed = defaultSpeedForCall(call); // called weight honours tonight's sheet
@@ -329,10 +329,10 @@ function draw() {
     sctx.strokeStyle = "#fff"; sctx.lineWidth = 2.5; sctx.setLineDash([5, 4]);
     sctx.beginPath(); sctx.moveTo(a.x, a.y); sctx.lineTo(b.x, b.y); sctx.moveTo(a.x, a.y); sctx.lineTo(c.x, c.y); sctx.stroke();
     sctx.setLineDash([]);
-    sctx.font = "900 17px system-ui, sans-serif";
+    sctx.font = "900 22px system-ui, sans-serif";
     for (const [txt, lx, ly] of [["15cm", b.x - 96, b.y - 34], ["20cm", c.x + 34, c.y + 40]]) {
       sctx.fillStyle = "rgba(20,12,6,0.88)";
-      sctx.beginPath(); sctx.roundRect(lx - 8, ly - 20, 66, 28, 8); sctx.fill();
+      sctx.beginPath(); sctx.roundRect(lx - 10, ly - 26, 84, 36, 9); sctx.fill();
       sctx.fillStyle = "#ffe9a8"; sctx.fillText(txt, lx, ly);
     }
   }

@@ -42,13 +42,13 @@ export function drawSubBand(ctx, m, lying, subline, aiPlan) {
     const colour = lying.team === "red" ? "#ff5a44" : "#ffd94d";
     ctx.fillStyle = "#ffe9c4"; ctx.font = "800 11px system-ui, sans-serif";
     ctx.fillText(lying.team === "red" ? "YOU ARE" : "THEY ARE", 252, 76);
-    ctx.fillStyle = colour; ctx.font = "900 36px system-ui, sans-serif";
+    ctx.fillStyle = colour; ctx.font = "900 44px system-ui, sans-serif";
     const label = `LYING ${lying.count}`;
-    ctx.fillText(label, 250, 108);
+    ctx.fillText(label, 248, 110);
     const labelW = ctx.measureText(label).width;
     if (subline) {
-      ctx.fillStyle = "#fff6e6"; ctx.font = "700 12px system-ui, sans-serif";
-      ctx.fillText(subline, 264 + labelW, 108);
+      ctx.fillStyle = "#fff6e6"; ctx.font = "800 13px system-ui, sans-serif";
+      ctx.fillText(subline, 262 + labelW, 110);
     }
   }
   const gx = 560, cw = 24;
@@ -69,17 +69,17 @@ export function drawSubBand(ctx, m, lying, subline, aiPlan) {
     ctx.fillText(String(m.score[team]), gx + 10 + 9 * cw, ry);
   });
   if (aiPlan) {
-    const ax = 822;
-    ctx.fillStyle = "#ffd94d"; ctx.font = "900 14px system-ui, sans-serif";
+    const ax = 814;
+    ctx.fillStyle = "#ffd94d"; ctx.font = "900 14.5px system-ui, sans-serif";
     ctx.fillText(`AI SKIP BRAIN · ${aiPlan.call} ${aiPlan.confidence}%`, ax, 78);
-    ctx.fillStyle = "#fff6e6"; ctx.font = "600 11.5px system-ui, sans-serif";
-    wrap(ctx, aiPlan.plan.replace(/^read: /, ""), ax, 94, 188, 13);
+    ctx.fillStyle = "#fff6e6"; ctx.font = "800 13.5px system-ui, sans-serif";
+    wrap(ctx, aiPlan.plan.replace(/^read: /, ""), ax, 94, 198, 14);
   }
 }
 // Priced decision line: the gain and the loss, side by side, above the cards.
 export function drawPricedOptions(ctx, lines) {
   ctx.fillStyle = "rgba(20,12,6,0.92)"; ctx.fillRect(0, 496, 1024, 38);
-  ctx.font = "900 17px system-ui, sans-serif";
+  ctx.font = "900 19px system-ui, sans-serif";
   lines.forEach((ln, i) => {
     ctx.fillStyle = i === 0 ? "#aef0c0" : "#ffb59d";
     ctx.fillText(ln, 18 + i * 512, 521);
@@ -91,8 +91,8 @@ export function drawCallBar(ctx, m, selected, prices) {
     const cx = x + i * cw;
     plate(ctx, cx, y, cw - 6, 66, call === selected ? "rgba(120,52,18,0.94)" : "rgba(26,18,10,0.86)");
     ctx.fillStyle = call === selected ? "#ffe9a8" : "#e8dcc8";
-    ctx.font = "900 16px system-ui, sans-serif"; ctx.fillText(`${i + 1} ${call}`, cx + 9, y + 24);
-    ctx.fillStyle = "#aef0c0"; ctx.font = "900 18px system-ui, sans-serif";
+    ctx.font = "900 17px system-ui, sans-serif"; ctx.fillText(`${i + 1} ${call}`, cx + 9, y + 24);
+    ctx.fillStyle = "#aef0c0"; ctx.font = "900 21px system-ui, sans-serif";
     ctx.textAlign = "right"; ctx.fillText(`+${prices[call].gain}`, cx + cw - 16, y + 24); ctx.textAlign = "left";
     ctx.font = "600 11.5px system-ui, sans-serif"; ctx.fillStyle = "#f4e8d2";
     wrap(ctx, prices[call].line, cx + 10, y + 43, cw - 24, 14);
@@ -110,13 +110,13 @@ function wrap(ctx, text, x, y, maxW, lh) {
 // live stone speed / distance — the simulation numbers, on-sheet.
 export function drawPhysicsChips(ctx, chips) {
   let x = 18;
-  ctx.font = "900 14px system-ui, sans-serif";
+  ctx.font = "900 15.5px system-ui, sans-serif";
   for (const chip of chips) {
     const w = ctx.measureText(chip).width + 24;
     ctx.fillStyle = "rgba(10,40,54,0.88)";
-    ctx.beginPath(); ctx.roundRect(x, 464, w, 26, 13); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x, 460, w, 30, 15); ctx.fill();
     ctx.strokeStyle = "rgba(53,224,255,0.7)"; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = "#bdf3ff"; ctx.fillText(chip, x + 12, 482);
+    ctx.fillStyle = "#bdf3ff"; ctx.fillText(chip, x + 12, 481);
     x += w + 10;
   }
 }
@@ -124,7 +124,7 @@ export function drawPhysicsChips(ctx, chips) {
 export function drawSweepReadout(ctx, sweep) {
   const x = 18, y = 398, w = 352;
   plate(ctx, x, y, w, 60, "rgba(10,40,54,0.9)");
-  ctx.fillStyle = "#35e0ff"; ctx.font = "900 32px system-ui, sans-serif";
+  ctx.fillStyle = "#35e0ff"; ctx.font = "900 36px system-ui, sans-serif";
   ctx.fillText(`SWEEPING +${sweep.bought.toFixed(1)}m`, x + 16, y + 36);
   ctx.fillStyle = "#ffe9c4"; ctx.font = "800 12px system-ui, sans-serif";
   const steerMark = sweep.steer < 0 ? "◀ STEER A/D" : sweep.steer > 0 ? "STEER A/D ▶" : "STEER ◀ A/D ▶";
@@ -158,11 +158,11 @@ export function drawWeightGauge(ctx, speed, band, restLabel) {
   ctx.textAlign = "right"; ctx.fillText(restLabel, x + w - 12, y + 17); ctx.textAlign = "left";
 }
 export function drawBanner(ctx, text, sub = "", bx = 262, by = 252, bw = 500) {
-  plate(ctx, bx, by, bw, sub ? 96 : 72, "rgba(30,16,8,0.92)");
+  plate(ctx, bx, by, bw, sub ? 112 : 84, "rgba(30,16,8,0.94)");
   ctx.textAlign = "center";
-  ctx.fillStyle = "#ffe9a8"; ctx.font = "900 42px Georgia, serif";
-  ctx.fillText(text, bx + bw / 2, by + 52);
-  if (sub) { ctx.fillStyle = "#fff6e6"; ctx.font = "700 16px system-ui, sans-serif"; ctx.fillText(sub, bx + bw / 2, by + 80); }
+  ctx.fillStyle = "#ffe9a8"; ctx.font = "900 58px Georgia, serif";
+  ctx.fillText(text, bx + bw / 2, by + 62);
+  if (sub) { ctx.fillStyle = "#fff6e6"; ctx.font = "800 18px system-ui, sans-serif"; ctx.fillText(sub, bx + bw / 2, by + 94); }
   ctx.textAlign = "left";
 }
 export function drawFooter(ctx, text) {

@@ -37,6 +37,7 @@ function seeded(n) { let v = n * 2654435761 % 4294967296; return () => (v = (v *
 function pill(ctx, x, y, text, fill = "rgba(26,18,10,0.78)", colour = "#ffe9c4", size = 14) {
   ctx.font = `900 ${size}px system-ui, sans-serif`;
   const w = ctx.measureText(text).width + 20;
+  x = Math.max(w / 2 + 6, Math.min(1018 - w / 2, x));
   ctx.fillStyle = fill;
   ctx.beginPath(); ctx.roundRect(x - w / 2, y - size - 5, w, size + 12, 8); ctx.fill();
   ctx.fillStyle = colour; ctx.textAlign = "center";
@@ -84,7 +85,7 @@ export function drawRink(ctx, t, iceName = "") {
   }
   // Rink branding on the open ice: club + tonight's sheet, broadcast style.
   if (iceName && VIEW.scale < 40) { // full-sheet branding; house zoom stays clean
-    const bp = toScreen(12.2, 3.05);
+    const bp = toScreen(7.6, 2.75);
     ctx.save(); ctx.translate(bp.x, bp.y); ctx.rotate(VIEW.angle);
     ctx.textAlign = "center";
     ctx.fillStyle = "rgba(24,80,100,0.34)"; ctx.font = "900 30px Georgia, serif";
@@ -92,6 +93,25 @@ export function drawRink(ctx, t, iceName = "") {
     ctx.fillStyle = "rgba(24,80,100,0.5)"; ctx.font = "900 17px system-ui, sans-serif";
     ctx.fillText(`${iceName} ICE`, 0, 26);
     ctx.restore(); ctx.textAlign = "left";
+  }
+  // Living club: pennant string + crowd silhouettes along the far board.
+  {
+    const cols = ["#c23b2e", "#f2c230", "#1f5fa8", "#35e0ff"];
+    for (let i = 0; i < 22; i++) {
+      const p = toScreen(-0.8 + i * 1.42, 4.72);
+      const sway = Math.sin(t * 2.2 + i * 0.9) * 3;
+      ctx.fillStyle = cols[i % 4];
+      ctx.beginPath(); ctx.moveTo(p.x - 9, p.y); ctx.lineTo(p.x + 9, p.y);
+      ctx.lineTo(p.x + sway, p.y + 20); ctx.closePath(); ctx.fill();
+    }
+    const cr = seeded(97);
+    for (let i = 0; i < 46; i++) {
+      const p = toScreen(-0.9 + cr() * 30.6, 5.25 + cr() * 0.35);
+      const bob = Math.sin(t * 3 + i * 1.7) * 1.6;
+      ctx.fillStyle = "rgba(24,14,8,0.85)";
+      ctx.beginPath(); ctx.arc(p.x, p.y + bob, 6.5, 0, 7); ctx.fill();
+      ctx.fillRect(p.x - 7, p.y + 5 + bob, 14, 10);
+    }
   }
   // Lines: centre, hog, tee, back — in the sport's own colours.
   const line = (x, colour, wdt, dash = []) => {
@@ -113,14 +133,14 @@ export function drawRink(ctx, t, iceName = "") {
   const fg = toScreen((HOG_X + HOUSE.x - HOUSE.r12) / 2, 3.35);
   pill(ctx, fg.x, fg.y, "FREE-GUARD ZONE", "rgba(120,72,16,0.9)", "#ffe9c4", 14);
   const back = toScreen(BACK_X, -3.95);
-  pill(ctx, back.x, back.y, "BACK LINE", "rgba(142,36,24,0.92)", "#fff3da", 13);
+  pill(ctx, back.x - 54, back.y, "BACK LINE", "rgba(142,36,24,0.92)", "#fff3da", 13);
   // Hack: starting blocks + label.
   const hack = toScreen(2, 0);
   ctx.fillStyle = "#24313a";
   ctx.beginPath(); ctx.roundRect(hack.x - 20, hack.y - 7, 40, 14, 4); ctx.fill();
   ctx.fillStyle = "#e8f4f2";
   ctx.fillRect(hack.x - 14, hack.y - 7, 6, 14); ctx.fillRect(hack.x + 8, hack.y - 7, 6, 14);
-  if (hack.x > 30) pill(ctx, hack.x - 4, hack.y + 38, "HACK", "rgba(26,18,10,0.78)", "#ffe9c4", 13);
+  if (hack.x > 30) pill(ctx, hack.x + 40, hack.y + 40, "HACK", "rgba(26,18,10,0.78)", "#ffe9c4", 13);
   // Frost haze at sheet edges.
   ctx.save();
   const hz = ctx.createLinearGradient(0, VIEW.h - 120, 0, VIEW.h);
