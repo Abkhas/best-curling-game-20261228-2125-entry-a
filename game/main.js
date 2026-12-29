@@ -317,8 +317,16 @@ function draw() {
   // Trails under stones, then stones sorted far-to-near.
   for (const s of m.stones) if (s.trail && s.trail.length > 1) drawTrail(sctx, s.trail);
   const lying = lyingCount(m);
+  // Pulse-ring every counting stone, so LYING n is countable on the ice.
+  const counting = new Set();
+  if (lying.team) {
+    const inPlay = m.stones.filter((s) => distToButton(s) <= HOUSE.r12 + 0.42)
+      .sort((a, b) => Math.hypot(a.x - HOUSE.x, a.y) - Math.hypot(b.x - HOUSE.x, b.y));
+    for (const s of inPlay) { if (s.team !== lying.team) break; counting.add(s); }
+  }
+  const pulse = 0.65 + Math.sin(t * 4.2) * 0.3;
   for (const s of [...m.stones].sort((a, b) => a.y - b.y)) {
-    drawStone(sctx, s, { ring: lying.closest === s ? "rgba(255,236,170,0.95)" : null });
+    drawStone(sctx, s, { ring: counting.has(s) ? `rgba(255,236,170,${pulse})` : null });
   }
   drawSkip(sctx, t, "yellow", state !== "sliding");
   if (liveStone && (state === "sliding" || posed === "cover" || posed === "sweep")) {

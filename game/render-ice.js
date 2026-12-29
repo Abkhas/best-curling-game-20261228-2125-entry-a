@@ -83,6 +83,19 @@ export function drawRink(ctx, t, iceName = "") {
     const p = toScreen(-1 + pr() * 30.5, -4.2 + pr() * 8.4);
     ctx.fillRect(p.x, p.y, 1.6, 1.6);
   }
+  // Twinkling pebble glints — the ice catches the hall lights as you watch.
+  const gr = seeded(53);
+  for (let i = 0; i < 90; i++) {
+    const gx = -1 + gr() * 30.5, gy = -4.2 + gr() * 8.4, ph = gr() * 6.28;
+    const tw = Math.max(0, Math.sin(t * 2.6 + ph)) ** 6;
+    if (tw < 0.25) continue;
+    const p = toScreen(gx, gy), r = 2 + tw * 4;
+    ctx.strokeStyle = `rgba(255,255,255,${0.35 + tw * 0.6})`; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(p.x - r, p.y); ctx.lineTo(p.x + r, p.y);
+    ctx.moveTo(p.x, p.y - r); ctx.lineTo(p.x, p.y + r);
+    ctx.stroke();
+  }
   // Rink branding on the open ice: club + tonight's sheet, broadcast style.
   if (iceName && VIEW.scale < 40) { // full-sheet branding; house zoom stays clean
     const bp = toScreen(7.6, 2.75);
@@ -132,8 +145,10 @@ export function drawRink(ctx, t, iceName = "") {
   pill(ctx, hog.x, hog.y, "HOG LINE", "rgba(142,36,24,0.92)", "#fff3da", 14);
   const fg = toScreen((HOG_X + HOUSE.x - HOUSE.r12) / 2, 3.35);
   pill(ctx, fg.x, fg.y, "FREE-GUARD ZONE", "rgba(120,72,16,0.9)", "#ffe9c4", 14);
-  const back = toScreen(BACK_X, -3.95);
-  pill(ctx, back.x - 54, back.y, "BACK LINE", "rgba(142,36,24,0.92)", "#fff3da", 13);
+  if (VIEW.scale < 40) { // house zoom: pill would clip behind the chips
+    const back = toScreen(BACK_X, -3.95);
+    pill(ctx, back.x - 118, back.y, "BACK LINE", "rgba(142,36,24,0.92)", "#fff3da", 13);
+  }
   // Hack: starting blocks + label.
   const hack = toScreen(2, 0);
   ctx.fillStyle = "#24313a";
@@ -155,6 +170,11 @@ export function drawHouse(ctx, t) {
   ctx.shadowColor = "rgba(20,60,80,0.35)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
   ring(HOUSE.r12, "#1f5fa8"); ctx.restore();
   ring(HOUSE.r8, "#eef6f4"); ring(HOUSE.r4, "#c23b2e");
+  // Painted-ring sheen: a slow light arc sweeping the twelve-foot.
+  ctx.save(); ctx.globalCompositeOperation = "screen";
+  ctx.strokeStyle = "rgba(255,244,210,0.30)"; ctx.lineWidth = HOUSE.r12 * s * 0.16;
+  ctx.beginPath(); ctx.arc(c.x, c.y, HOUSE.r12 * s * 0.9, t * 0.35, t * 0.35 + 1.15); ctx.stroke();
+  ctx.restore();
   const glow = 0.55 + Math.sin(t * 2.4) * 0.12;
   const g = ctx.createRadialGradient(c.x, c.y, 1, c.x, c.y, HOUSE.button * s * 2.6);
   g.addColorStop(0, `rgba(255,236,170,${glow})`); g.addColorStop(1, "rgba(255,236,170,0)");
@@ -172,8 +192,20 @@ export function drawStone(ctx, stone, opts = {}) {
   ctx.fillStyle = body; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
   ctx.strokeStyle = "rgba(240,250,250,0.65)"; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.78, 0, 7); ctx.stroke();
-  const team = stone.team === "red" ? "#d63a2a" : "#f2c230";
-  ctx.fillStyle = team; ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.52, 0, 7); ctx.fill();
+  // Granite speckle so the body reads as stone, not plastic.
+  const sr = seeded(Math.round((stone.x * 7 + stone.y * 13) * 100) + 11);
+  for (let i = 0; i < 26; i++) {
+    const a = sr() * 6.28, d = sr() * r * 0.88;
+    ctx.fillStyle = sr() > 0.5 ? "rgba(255,255,255,0.28)" : "rgba(18,30,38,0.3)";
+    ctx.fillRect(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 1.8, 1.8);
+  }
+  const team = stone.team === "red" ? "#e0331f" : "#ffc400";
+  const disc = ctx.createRadialGradient(p.x - r * 0.18, p.y - r * 0.2, r * 0.08, p.x, p.y, r * 0.52);
+  disc.addColorStop(0, stone.team === "red" ? "#ff7a5c" : "#ffe680");
+  disc.addColorStop(1, team);
+  ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.52, 0, 7); ctx.fill();
+  ctx.strokeStyle = "rgba(30,20,10,0.45)"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.52, 0, 7); ctx.stroke();
   const a = (stone.spin || 0) + (stone.handle < 0 ? 2.4 : 0.5);
   ctx.strokeStyle = "#20262b"; ctx.lineWidth = Math.max(2.5, r * 0.2); ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(p.x - Math.cos(a) * r * 0.42, p.y - Math.sin(a) * r * 0.42);

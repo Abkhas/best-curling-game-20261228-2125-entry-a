@@ -72,8 +72,8 @@ export function drawSubBand(ctx, m, lying, subline, aiPlan) {
     const ax = 814;
     ctx.fillStyle = "#ffd94d"; ctx.font = "900 14.5px system-ui, sans-serif";
     ctx.fillText(`AI SKIP BRAIN · ${aiPlan.call} ${aiPlan.confidence}%`, ax, 78);
-    ctx.fillStyle = "#fff6e6"; ctx.font = "800 13.5px system-ui, sans-serif";
-    wrap(ctx, aiPlan.plan.replace(/^read: /, ""), ax, 94, 198, 14);
+    ctx.fillStyle = "#fff6e6"; ctx.font = "800 13px system-ui, sans-serif";
+    wrap(ctx, aiPlan.plan.replace(/^read: /, ""), ax, 94, 198, 14, 2);
   }
 }
 // Priced decision line: the gain and the loss, side by side, above the cards.
@@ -98,10 +98,13 @@ export function drawCallBar(ctx, m, selected, prices) {
     wrap(ctx, prices[call].line, cx + 10, y + 43, cw - 24, 14);
   });
 }
-function wrap(ctx, text, x, y, maxW, lh) {
-  const words = text.split(" "); let line = "", yy = y;
+function wrap(ctx, text, x, y, maxW, lh, maxLines = 99) {
+  const words = text.split(" "); let line = "", yy = y, lines = 1;
   for (const w of words) {
-    if (ctx.measureText(line + w).width > maxW && line) { ctx.fillText(line.trim(), x, yy); yy += lh; line = ""; }
+    if (ctx.measureText(line + w).width > maxW && line) {
+      if (lines >= maxLines) { ctx.fillText(line.trim().replace(/[,;:]?$/, "") + "…", x, yy); return; }
+      ctx.fillText(line.trim(), x, yy); yy += lh; lines++; line = "";
+    }
     line += w + " ";
   }
   if (line.trim()) ctx.fillText(line.trim(), x, yy);

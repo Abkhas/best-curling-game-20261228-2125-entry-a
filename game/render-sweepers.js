@@ -34,9 +34,21 @@ export function drawSweepers(ctx, stone, t, intensity = 1, team = "red") {
     ctx.beginPath(); ctx.moveTo(fx + (side < 0 ? 22 : -6), fy - 66); ctx.lineTo(headX, headY); ctx.stroke();
     ctx.fillStyle = "#e8dcc0"; ctx.save(); ctx.translate(headX, headY); ctx.rotate(0.5);
     ctx.fillRect(-13, -4, 26, 8); ctx.restore();
-    ctx.fillStyle = "rgba(255,255,255,0.55)";
-    for (let i = 0; i < 5; i++) ctx.fillRect(headX - 12 + i * 6, headY + 5 + (i % 2) * 3, 3, 2);
+    // Ice spray kicked up by the brush head.
+    for (let i = 0; i < 14; i++) {
+      const ph = (t * 3.1 + i * 0.37 + (side > 0 ? 0.5 : 0)) % 1;
+      ctx.fillStyle = `rgba(255,255,255,${0.75 * (1 - ph)})`;
+      ctx.beginPath();
+      ctx.arc(headX - 6 - ph * 34, headY + 4 - Math.sin(ph * 3.14) * 16 + (i % 3) * 4, 2.2 - ph, 0, 7);
+      ctx.fill();
+    }
     figure(ctx, fx, fy, 104, kit, 0.34 * side * 0.4 + 0.22, 0.95, 15);
+    // Breath fog in the cold hall air.
+    const bp = (t * 0.55 + (side > 0 ? 0.45 : 0)) % 1;
+    ctx.fillStyle = `rgba(245,250,250,${0.34 * (1 - bp)})`;
+    ctx.beginPath();
+    ctx.ellipse(fx + 22 + bp * 20, fy - 92 - bp * 8, 7 + bp * 13, 4.5 + bp * 7, -0.2, 0, 7);
+    ctx.fill();
   }
 }
 export function drawDeliverer(ctx, t, team = "red", slide = 0) {
