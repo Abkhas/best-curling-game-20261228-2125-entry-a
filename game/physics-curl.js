@@ -57,11 +57,11 @@ export function outOfPlay(s, thrownCount) {
 }
 // Ghost rest-spot uses the SAME integrator as the live stone (criterion 3:
 // the called weight must match the shot played). Collisions ignored in ghost.
-export function simulateGhost(x, y, vx, vy, handle) {
+export function simulateGhost(x, y, vx, vy, handle, sweep = 0, steer = 0) {
   const s = makeStone("ghost", x, y); s.vx = vx; s.vy = vy; s.handle = handle;
   const path = [{ x, y }];
   for (let t = 0; t < 30 && speedOf(s) > 0.045; t += 1 / 60) {
-    stepStone(s, 1 / 60, 0);
+    stepStone(s, 1 / 60, sweep, steer);
     if (path.length === 0 || Math.hypot(s.x - path[path.length - 1].x, s.y - path[path.length - 1].y) > 0.55) path.push({ x: s.x, y: s.y });
     if (s.x > BACK_X + 1) break;
   }

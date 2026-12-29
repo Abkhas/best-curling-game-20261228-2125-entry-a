@@ -19,7 +19,11 @@ THE FOUR-FOOT / HIT: BLANK + HAMMER LOST IF IT ROLLS OUT`, measured
 physics chips on-sheet (curl bend in metres, tonight's ice sheet with
 its friction/curl modifiers, ice speed hog→tee, live stone speed and
 cm to the button), sweep stamina as metres you can buy, A/D sweep
-steering that nudges the line while you brush.
+steering that nudges the line while you brush. While a stone dies, a
+live rest projection (same physics integrator) marks where it rests
+if let die vs if swept — `LET DIE → EIGHT-FOOT` against
+`SWEEP → FOUR-FOOT +0.4m` — and counting stones are numbered on the
+ice so the lying count is countable at a glance.
 
 Classic rules, enforced: 8 ends × 16 stones, hammer passes on score and
 a blank keeps hammer, free-guard zone (no guard removed before stone

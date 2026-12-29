@@ -165,8 +165,8 @@ function poseShot(name) {
     poseStone("yellow", HOUSE.x + 2.3, 0.95);
     poseStone("yellow", HOUSE.x - 1.7, -2.15);
     poseStone("red", HOUSE.x + 2.75, -0.4);
-    const dying = poseStone("red", HOUSE.x - 1.15, 1.0, 1.9);
-    dying.vx = 1.15; dying.vy = -0.32; dying.moving = true;
+    const dying = poseStone("red", HOUSE.x - 1.7, 0.85, 1.9);
+    dying.vx = 0.72; dying.vy = -0.18; dying.moving = true;
     dying.trail = [...ghostTrailTo(2.6, defaultSpeedForCall("DRAW"), dying.x), { x: dying.x, y: dying.y }];
     liveStone = dying; shotTeam = "red"; state = "posed";
     sweep = createSweepState(); sweep.bought = 0.4; sweep.stamina = 72; sweep.active = 1;
@@ -279,6 +279,56 @@ function update(dt) {
   }
 }
 // ---- draw ----
+// Live rest projection: while a stone dies, the same integrator projects
+// where it rests if let die vs if swept hard — the sweep decision, on ice.
+function restZone(rest) {
+  const d = Math.hypot(rest.x - HOUSE.x, rest.y - HOUSE.y);
+  if (d <= HOUSE.button + 0.05) return "ON THE BUTTON";
+  if (d <= HOUSE.r4) return "FOUR-FOOT";
+  if (d <= HOUSE.r8) return "EIGHT-FOOT";
+  if (d <= HOUSE.r12 + 0.42) return "TWELVE-FOOT";
+  return rest.x < HOUSE.x ? "SHORT OF HOUSE" : "THROUGH THE HOUSE";
+}
+function drawProjection(ctx, t) {
+  if (!liveStone || speedOf(liveStone) < 0.25) return null;
+  const h = liveStone.handle || 1;
+  const die = simulateGhost(liveStone.x, liveStone.y, liveStone.vx, liveStone.vy, h, 0, 0);
+  const swept = simulateGhost(liveStone.x, liveStone.y, liveStone.vx, liveStone.vy, h, 1, sweep.steer || 0);
+  for (const [proj, colour, width] of [[die, "rgba(255,255,255,0.92)", 3.5],
+                                       [swept, "rgba(80,255,170,0.95)", 4.5]]) {
+    ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash([10, 8]);
+    ctx.lineDashOffset = -t * 26;
+    ctx.beginPath();
+    proj.path.forEach((p, i) => { const s = toScreen(p.x, p.y); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  return { die, swept };
+}
+function drawRestMarkers(ctx, proj, t) {
+  if (!proj) return;
+  const gain = Math.max(0, Math.hypot(proj.swept.rest.x - liveStone.x, proj.swept.rest.y - liveStone.y)
+    - Math.hypot(proj.die.rest.x - liveStone.x, proj.die.rest.y - liveStone.y));
+  const marks = [
+    { rest: proj.die.rest, label: `LET DIE → ${restZone(proj.die.rest)}`, ring: "#ffffff", fill: "rgba(26,18,10,0.88)", dy: -44 },
+    { rest: proj.swept.rest, label: `SWEEP → ${restZone(proj.swept.rest)} +${gain.toFixed(1)}m`, ring: "#50ffaa", fill: "rgba(6,42,26,0.92)", dy: 58 },
+  ];
+  ctx.font = "900 15px system-ui, sans-serif"; ctx.textAlign = "center";
+  for (const mk of marks) {
+    const p = toScreen(mk.rest.x, mk.rest.y);
+    const pulse = 17 + Math.sin(t * 5) * 2.5;
+    ctx.strokeStyle = mk.ring; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(p.x, p.y, pulse, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.x - 7, p.y); ctx.lineTo(p.x + 7, p.y);
+    ctx.moveTo(p.x, p.y - 7); ctx.lineTo(p.x, p.y + 7); ctx.stroke();
+    const w = ctx.measureText(mk.label).width + 22;
+    const lx = Math.max(w / 2 + 8, Math.min(1016 - w / 2, p.x));
+    ctx.fillStyle = mk.fill;
+    ctx.beginPath(); ctx.roundRect(lx - w / 2, p.y + mk.dy - 17, w, 27, 9); ctx.fill();
+    ctx.strokeStyle = mk.ring; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = "#fff6e6"; ctx.fillText(mk.label, lx, p.y + mk.dy + 2);
+  }
+  ctx.textAlign = "left";
+}
 function draw() {
   const t = clock;
   // Broadcast camera: full sheet to deliver, house-end zoom as it dies.
@@ -316,22 +366,33 @@ function draw() {
   }
   // Trails under stones, then stones sorted far-to-near.
   for (const s of m.stones) if (s.trail && s.trail.length > 1) drawTrail(sctx, s.trail);
+  const proj = (state === "sliding" || posed === "cover" || posed === "sweep")
+    ? drawProjection(sctx, t) : null;
   const lying = lyingCount(m);
-  // Pulse-ring every counting stone, so LYING n is countable on the ice.
-  const counting = new Set();
+  // Pulse-ring + number every counting stone, so LYING n is countable on ice.
+  const counting = [];
   if (lying.team) {
     const inPlay = m.stones.filter((s) => distToButton(s) <= HOUSE.r12 + 0.42)
       .sort((a, b) => Math.hypot(a.x - HOUSE.x, a.y) - Math.hypot(b.x - HOUSE.x, b.y));
-    for (const s of inPlay) { if (s.team !== lying.team) break; counting.add(s); }
+    for (const s of inPlay) { if (s.team !== lying.team) break; counting.push(s); }
   }
   const pulse = 0.65 + Math.sin(t * 4.2) * 0.3;
   for (const s of [...m.stones].sort((a, b) => a.y - b.y)) {
-    drawStone(sctx, s, { ring: counting.has(s) ? `rgba(255,236,170,${pulse})` : null });
+    drawStone(sctx, s, { ring: counting.includes(s) ? `rgba(255,236,170,${pulse})` : null });
   }
+  counting.forEach((s, i) => {
+    const p = toScreen(s.x, s.y);
+    sctx.fillStyle = "#1a120a"; sctx.strokeStyle = "#ffecaa"; sctx.lineWidth = 2;
+    sctx.beginPath(); sctx.arc(p.x + 19, p.y - 19, 11, 0, 7); sctx.fill(); sctx.stroke();
+    sctx.fillStyle = "#ffecaa"; sctx.font = "900 14px system-ui, sans-serif";
+    sctx.textAlign = "center"; sctx.fillText(String(i + 1), p.x + 19, p.y - 14);
+    sctx.textAlign = "left";
+  });
   drawSkip(sctx, t, "yellow", state !== "sliding");
   if (liveStone && (state === "sliding" || posed === "cover" || posed === "sweep")) {
     drawSweepers(sctx, liveStone, t, Math.max(0.35, sweep.active), shotTeam);
   }
+  drawRestMarkers(sctx, proj, t);
   if (posed === "measure") {
     const a = toScreen(HOUSE.x, HOUSE.y), b = toScreen(HOUSE.x - 0.32, 0.22), c = toScreen(HOUSE.x + 0.42, -0.3);
     sctx.strokeStyle = "#fff"; sctx.lineWidth = 2.5; sctx.setLineDash([5, 4]);
