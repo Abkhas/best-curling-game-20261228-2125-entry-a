@@ -63,7 +63,7 @@ export function drawRink(ctx, t, iceName = "") {
   poly(ctx, corners, "#7a4a22");
   const ice = [[-1.2, -4.35], [29.8, -4.35], [29.8, 4.35], [-1.2, 4.35]].map(([x, y]) => toScreen(x, y));
   const ig = ctx.createLinearGradient(0, 90, 0, VIEW.h);
-  ig.addColorStop(0, "#e3f2ef"); ig.addColorStop(0.55, "#b7dedd"); ig.addColorStop(1, "#84bcc4");
+  ig.addColorStop(0, "#cfe9e4"); ig.addColorStop(0.45, "#93c8c9"); ig.addColorStop(1, "#4f8f9c");
   poly(ctx, ice, ig);
   // Free-guard zone: shaded band, hog line to house front — the rule is on-sheet.
   const fgz = [[HOG_X, -4.35], [HOUSE.x - HOUSE.r12, -4.35],
@@ -75,6 +75,25 @@ export function drawRink(ctx, t, iceName = "") {
     const g = ctx.createRadialGradient(p.x, p.y, 8, p.x, p.y, 150);
     g.addColorStop(0, "rgba(255,240,200,0.34)"); g.addColorStop(1, "rgba(255,240,200,0)");
     ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(p.x, p.y, 165, 78, VIEW.angle, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+  // Lantern-lit club: amber reflections streaking down the dusk-teal ice
+  // from the far board, so the rink has a time of day, not a flat wash.
+  ctx.save(); ctx.globalCompositeOperation = "screen";
+  for (let i = 0; i < 7; i++) {
+    const lx = 1.5 + i * 4.4, top = toScreen(lx, 4.35), bot = toScreen(lx + 0.7, -3.4);
+    const flick = 0.75 + 0.25 * Math.sin(t * 2.1 + i * 1.9);
+    const rg = ctx.createLinearGradient(top.x, top.y, bot.x, bot.y);
+    rg.addColorStop(0, `rgba(255,176,84,${0.30 * flick})`);
+    rg.addColorStop(1, "rgba(255,176,84,0)");
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.moveTo(top.x - 7, top.y); ctx.lineTo(top.x + 7, top.y);
+    ctx.lineTo(bot.x + 26, bot.y); ctx.lineTo(bot.x - 26, bot.y);
+    ctx.closePath(); ctx.fill();
+    const og = ctx.createRadialGradient(top.x, top.y, 1, top.x, top.y, 34);
+    og.addColorStop(0, `rgba(255,214,140,${0.85 * flick})`); og.addColorStop(1, "rgba(255,176,84,0)");
+    ctx.fillStyle = og; ctx.beginPath(); ctx.arc(top.x, top.y, 34, 0, 7); ctx.fill();
   }
   ctx.restore();
   const pr = seeded(31);
@@ -97,8 +116,8 @@ export function drawRink(ctx, t, iceName = "") {
     ctx.stroke();
   }
   // Rink branding on the open ice: club + tonight's sheet, broadcast style.
-  if (iceName && VIEW.scale < 40) { // full-sheet branding; house zoom stays clean
-    const bp = toScreen(7.6, 2.75);
+  if (iceName) { // rink branding on open ice, both cameras
+    const bp = toScreen(VIEW.scale < 40 ? 7.6 : 15.4, 2.75);
     ctx.save(); ctx.translate(bp.x, bp.y); ctx.rotate(VIEW.angle);
     ctx.textAlign = "center";
     ctx.fillStyle = "rgba(24,80,100,0.34)"; ctx.font = "900 30px Georgia, serif";
@@ -142,7 +161,7 @@ export function drawRink(ctx, t, iceName = "") {
   drawHouse(ctx, t);
   // On-sheet labels, broadcast size.
   const hog = toScreen(HOG_X, 3.95);
-  pill(ctx, hog.x, hog.y, "HOG LINE", "rgba(142,36,24,0.92)", "#fff3da", 14);
+  if (VIEW.scale < 40) pill(ctx, hog.x, hog.y, "HOG LINE", "rgba(142,36,24,0.92)", "#fff3da", 14);
   const fg = toScreen((HOG_X + HOUSE.x - HOUSE.r12) / 2, 3.35);
   pill(ctx, fg.x, fg.y, "FREE-GUARD ZONE", "rgba(120,72,16,0.9)", "#ffe9c4", 14);
   if (VIEW.scale < 40) { // house zoom: pill would clip behind the chips

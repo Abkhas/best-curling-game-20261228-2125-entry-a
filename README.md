@@ -9,7 +9,7 @@ the four-foot or hit and lose hammer: 8 ends, 16 stones, 5 shot calls,
 4 rival skips on a bonspiel ladder, 4 rotating ice sheets, sweep
 steering, measure and replay.**
 
-A complete original curling game in a warm dawn club, shot like a TV
+A complete original curling game in a warm lantern-lit dusk club, shot like a TV
 broadcast: full sheet to deliver from the hack, then the camera zooms to
 the house end as the stone dies — rings dominating the frame, true
 circles, a fat cyan brush trail bending in, two big sweepers leaning
@@ -46,7 +46,7 @@ growing as the stone dies, in/out-turn handle, called-weight gauge
 whose ghost rest-spot uses the same integrator (bands GUARD / DRAW /
 TEE / HACK / HIT / PEEL), sweeping that cuts friction and straightens
 the line at a stamina cost, stone collisions with momentum and roll-out.
-Pure canvas 2D depth-stack (amber boards, crowd silhouette, window
+Pure canvas 2D depth-stack (amber boards, lantern reflections on dusk-teal ice, crowd silhouette, window
 light shafts, teal ice, light pools, contact shadows, frost haze) plus
 one WebGL fragment post-pass (split-tone, vignette, house glow) with
 HUD above it and a 2D fallback. Sounds generated in code: stone rumble,

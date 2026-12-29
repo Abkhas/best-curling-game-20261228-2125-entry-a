@@ -14,9 +14,10 @@ void main(){
   float shaft = sin((u.x * 1.4 + u.y * 2.2) * 9.0 + t * 0.35) * 0.5 + 0.5;
   c += vec3(1.0, 0.82, 0.55) * shaft * 0.035 * smoothstep(0.75, 0.0, u.y);
   vec2 d = u - vec2(0.73, 0.44);                                        // house glow
-  c += vec3(1.0, 0.9, 0.65) * exp(-dot(d, d) * 26.0) * 0.10;
+  c += vec3(1.0, 0.9, 0.65) * exp(-dot(d, d) * 26.0) * 0.16;
   float vig = smoothstep(1.25, 0.45, length(u - 0.5) * 1.6);
-  c *= mix(0.82, 1.0, vig);
+  c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 1.12); // saturation
+  c *= mix(0.74, 1.0, vig);
   gl_FragColor = vec4(c, 1.0);
 }`;
 export function createShaderPost(glCanvas, sceneCanvas) {
