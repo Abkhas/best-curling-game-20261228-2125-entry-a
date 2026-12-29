@@ -1,7 +1,7 @@
 // Rival skip AI: reads the house, calls guard/draw/freeze/hit/peel by
 // hammer, score and ends left. The plan is shown in-world, one line.
 import { HOUSE, STONE_R, isGuard, lyingCount, stonesLeft } from "./match-state.js";
-import { speedForStopX } from "./weight-call.js";
+import { speedForStopX, physicsReadout } from "./weight-call.js";
 function gauss(rng) { return (rng() + rng() + rng() - 1.5) / 1.5; }
 export function chooseAiShot(m, rng = Math.random) {
   const team = "yellow", skill = m.skip.skill;
@@ -35,7 +35,7 @@ export function chooseAiShot(m, rng = Math.random) {
   }
   // Aim point offset against curl; error shrinks with skip skill.
   const err = (1 - skill) * 0.85;
-  const aimY = target.y + 1.65 + gauss(rng) * err; // handle +1 curls toward -y late, aim wide
+  const aimY = target.y + physicsReadout().curlM * 0.82 + gauss(rng) * err; // aim wide against tonight's measured curl
   const stopX = call === "HIT" ? 30.5 : call === "PEEL" ? 34 : target.x + gauss(rng) * err * 1.6;
   return { call, plan, confidence, target, aimY, handle: 1,
     speed: speedForStopX(Math.max(17, stopX)), redInHouse: redInHouse.length };

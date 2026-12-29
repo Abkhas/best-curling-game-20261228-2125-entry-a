@@ -2,22 +2,26 @@
 // Curl grows as the stone dies (lateral accel ~ rotation / speed), so the
 // last metres bend most — exactly where sweeping can still buy distance.
 import { STONE_R, BACK_X, SIDE_Y, HOG_X } from "./match-state.js";
+import { currentIce } from "./ice-sheets.js";
 export const FRICTION = 0.52; // units/s^2 on fresh pebble
 export function makeStone(team, x, y) {
   return { team, x, y, vx: 0, vy: 0, handle: 1, spin: 0, moving: false, trail: [], id: Math.random().toString(36).slice(2, 7) };
 }
 export function speedOf(s) { return Math.hypot(s.vx, s.vy); }
-export function stepStone(s, dt, sweep = 0) {
+export function stepStone(s, dt, sweep = 0, steer = 0) {
   const sp = speedOf(s);
   if (sp <= 0.001) { s.vx = s.vy = 0; s.moving = false; return; }
   s.moving = true;
   const ux = s.vx / sp, uy = s.vy / sp;
   // Curl: perpendicular accel, stronger as speed falls; sweeping straightens it.
-  const curl = s.handle * 0.30 / (sp + 0.55) * (1 - 0.55 * sweep); // ~0.8m late bend, sweep straightens
+  const ice = currentIce();
+  const curl = s.handle * 0.30 / (sp + 0.55) * (1 - 0.55 * sweep) * ice.curl; // late bend, sweep straightens, sheet scales it
   const px = uy, py = -ux; // +handle (in-turn) bends toward -y, late
-  const fric = FRICTION * (1 - 0.48 * sweep);
-  s.vx += (px * curl - ux * fric) * dt;
-  s.vy += (py * curl - uy * fric) * dt;
+  const fric = FRICTION * ice.friction * (1 - 0.48 * sweep);
+  // Sweep steering: brushing one side nudges the line (A/D while sweeping).
+  const steerAccel = steer * sweep * 0.08;
+  s.vx += (px * curl - ux * fric + px * steerAccel) * dt;
+  s.vy += (py * curl - uy * fric + py * steerAccel) * dt;
   s.spin += s.handle * dt * 2.2;
   s.x += s.vx * dt; s.y += s.vy * dt;
   if (speedOf(s) < 0.045) { s.vx = s.vy = 0; s.moving = false; }
@@ -38,10 +42,10 @@ export function collideStones(stones, onHit) {
     if (onHit) onHit(a, b, Math.abs(along));
   }
 }
-export function stepWorld(stones, dt, sweepStone = null, sweep = 0, onHit = null) {
+export function stepWorld(stones, dt, sweepStone = null, sweep = 0, onHit = null, steer = 0) {
   const sub = 4, h = dt / sub;
   for (let k = 0; k < sub; k++) {
-    for (const s of stones) stepStone(s, h, s === sweepStone ? sweep : 0);
+    for (const s of stones) stepStone(s, h, s === sweepStone ? sweep : 0, s === sweepStone ? steer : 0);
     collideStones(stones, k === 0 ? onHit : null);
   }
 }

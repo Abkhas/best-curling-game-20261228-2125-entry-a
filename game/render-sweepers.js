@@ -27,7 +27,7 @@ export function drawSweepers(ctx, stone, t, intensity = 1, team = "red") {
   const stroke = Math.sin(t * 13) * 10 * intensity;
   // Both sweepers trail behind-left of the stone so the counter stays visible.
   for (const side of [-1, 1]) {
-    const fx = p.x - 118 + side * 30 + stroke * side * 0.4, fy = p.y + 96 + (side > 0 ? 26 : 0);
+    const fx = p.x - 118 + side * 44 + stroke * side * 0.4, fy = p.y + 92 + (side > 0 ? 46 : 0);
     // Brush: shaft from hands to a head scrubbing the ice ahead of the stone.
     const headX = p.x + 24 + stroke, headY = p.y + side * 10;
     ctx.strokeStyle = "#5a3a1c"; ctx.lineWidth = 4; ctx.lineCap = "round";
@@ -56,7 +56,7 @@ export function drawDeliverer(ctx, t, team = "red", slide = 0) {
   ctx.restore();
 }
 export function drawSkip(ctx, t, team = "yellow", pointing = true) {
-  const p = toScreen(28.75, -1.35);
+  const p = toScreen(27.85, -2.75); // fully in frame, clear of the house
   const kit = team === "red" ? "#c22e20" : "#d9a416";
   figure(ctx, p.x, p.y + 40, 92, kit, -0.06, pointing ? 2.6 : 1.2, 13);
   // Broom held upright as the target.

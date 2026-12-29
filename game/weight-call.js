@@ -1,12 +1,13 @@
 // Called weight: named bands in the sport's own language, ghost honours physics.
 import { FRICTION, simulateGhost, makeStone, stepStone, speedOf } from "./physics-curl.js";
 import { HACK_X, HOG_X, HOUSE } from "./match-state.js";
+import { currentIce } from "./ice-sheets.js";
 export const WEIGHT_BANDS = [
   { name: "GUARD", stopX: 19.4 }, { name: "DRAW", stopX: 23.2 }, { name: "TEE", stopX: 24.0 },
   { name: "HACK", stopX: 25.6 }, { name: "HIT", stopX: 30.5 }, { name: "PEEL", stopX: 34.0 },
 ];
 export function speedForStopX(stopX) {
-  return Math.sqrt(Math.max(0.1, 2 * FRICTION * (stopX - HACK_X)));
+  return Math.sqrt(Math.max(0.1, 2 * FRICTION * currentIce().friction * (stopX - HACK_X)));
 }
 export function bandForSpeed(speed) {
   let best = WEIGHT_BANDS[0];
@@ -18,7 +19,7 @@ export function callWeight(speed) {
   return { band: bandForSpeed(speed), restX: ghost.rest.x, pastTee: ghost.rest.x - HOUSE.x };
 }
 export function defaultSpeedForCall(call) {
-  return { DRAW: speedForStopX(23.6), GUARD: speedForStopX(19.6), FREEZE: speedForStopX(23.9),
+  return { DRAW: speedForStopX(23.3), GUARD: speedForStopX(19.6), FREEZE: speedForStopX(23.9),
     HIT: speedForStopX(30.5), PEEL: speedForStopX(34) }[call];
 }
 
@@ -26,7 +27,7 @@ export function defaultSpeedForCall(call) {
 // takes from hog line to tee. Keen ice reads low; the readout is this number.
 let iceCache = null;
 export function iceReadout() {
-  if (iceCache) return iceCache;
+  if (iceCache && iceCache.sheet === currentIce()) return iceCache;
   const s = makeStone("ice", HACK_X, 0);
   s.vx = defaultSpeedForCall("DRAW"); s.handle = 1;
   let t = 0, hogT = null;
@@ -36,7 +37,7 @@ export function iceReadout() {
     if (s.x >= HOUSE.x) break;
   }
   const seconds = Math.round((t - (hogT || 0)) * 10) / 10;
-  iceCache = { seconds, label: seconds < 14 ? "keen" : seconds < 17 ? "true" : "heavy" };
+  iceCache = { seconds, sheet: currentIce(), label: seconds < 14 ? "keen" : seconds < 17 ? "true" : "heavy" };
   return iceCache;
 }
 
@@ -45,7 +46,7 @@ export function iceReadout() {
 // (sweeping straightens the line and buys run — both numbers are simulated).
 let physicsCache = null;
 export function physicsReadout() {
-  if (physicsCache) return physicsCache;
+  if (physicsCache && physicsCache.sheet === currentIce()) return physicsCache;
   const spd = defaultSpeedForCall("DRAW");
   const rest = (sweep) => {
     const s = makeStone("ice", HACK_X, 0); s.vx = spd; s.handle = 1;
@@ -54,6 +55,7 @@ export function physicsReadout() {
   };
   const plain = rest(0), swept = rest(0.55);
   physicsCache = {
+    sheet: currentIce(),
     curlM: Math.abs(plain.y),
     sweepRunM: swept.x - plain.x,
     drawSpeed: spd,

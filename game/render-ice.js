@@ -43,7 +43,7 @@ function pill(ctx, x, y, text, fill = "rgba(26,18,10,0.78)", colour = "#ffe9c4",
   ctx.fillText(text, x, y + 2);
   ctx.textAlign = "left";
 }
-export function drawRink(ctx, t) {
+export function drawRink(ctx, t, iceName = "") {
   // Warm club hall behind the sheet.
   const hall = ctx.createLinearGradient(0, 0, 0, VIEW.h);
   hall.addColorStop(0, "#3a2417"); hall.addColorStop(0.35, "#6b3d1e"); hall.addColorStop(1, "#2a1a10");
@@ -81,6 +81,17 @@ export function drawRink(ctx, t) {
   for (let i = 0; i < 420; i++) {
     const p = toScreen(-1 + pr() * 30.5, -4.2 + pr() * 8.4);
     ctx.fillRect(p.x, p.y, 1.6, 1.6);
+  }
+  // Rink branding on the open ice: club + tonight's sheet, broadcast style.
+  if (iceName && VIEW.scale < 40) { // full-sheet branding; house zoom stays clean
+    const bp = toScreen(12.2, 3.05);
+    ctx.save(); ctx.translate(bp.x, bp.y); ctx.rotate(VIEW.angle);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(24,80,100,0.34)"; ctx.font = "900 30px Georgia, serif";
+    ctx.fillText("SOLSTICE RINK", 0, 0);
+    ctx.fillStyle = "rgba(24,80,100,0.5)"; ctx.font = "900 17px system-ui, sans-serif";
+    ctx.fillText(`${iceName} ICE`, 0, 26);
+    ctx.restore(); ctx.textAlign = "left";
   }
   // Lines: centre, hog, tee, back — in the sport's own colours.
   const line = (x, colour, wdt, dash = []) => {
@@ -144,7 +155,7 @@ export function drawStone(ctx, stone, opts = {}) {
   const team = stone.team === "red" ? "#d63a2a" : "#f2c230";
   ctx.fillStyle = team; ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.52, 0, 7); ctx.fill();
   const a = (stone.spin || 0) + (stone.handle < 0 ? 2.4 : 0.5);
-  ctx.strokeStyle = "#20262b"; ctx.lineWidth = Math.max(3, r * 0.3); ctx.lineCap = "round";
+  ctx.strokeStyle = "#20262b"; ctx.lineWidth = Math.max(2.5, r * 0.2); ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(p.x - Math.cos(a) * r * 0.42, p.y - Math.sin(a) * r * 0.42);
   ctx.lineTo(p.x + Math.cos(a) * r * 0.42, p.y + Math.sin(a) * r * 0.42); ctx.stroke();
   ctx.fillStyle = "rgba(255,255,255,0.9)";

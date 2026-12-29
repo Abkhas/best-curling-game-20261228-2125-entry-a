@@ -1,6 +1,7 @@
 // BURIED — Lying Two Behind the Guard. Come around the guard and bury the
 // second counter where it cannot be hit, or take the hit and risk blanking
-// your hammer. 8 ends, 16 stones, 5 shot calls, 4 rival skips, measure, replay.
+// your hammer. 8 ends, 16 stones, 5 shot calls, 4 rival skips on a bonspiel
+// ladder, 4 rotating ice sheets, sweep steering, measure, replay.
 import { HOUSE, HACK_X, HOG_X, CALLS, SKIPS, createMatch, nextTurn, lyingCount,
   priceCalls, callHeadline, distToButton, isGuard, stonesLeft } from "./match-state.js";
 import { makeStone, stepWorld, anyMoving, speedOf, simulateGhost, outOfPlay } from "./physics-curl.js";
@@ -16,6 +17,8 @@ import { drawBroadcastStrip, drawSubBand, drawPricedOptions,
 import { bindInput, createInputState } from "./input-delivery.js";
 import { createShaderPost } from "./shader-post.js";
 import { sfx, toggleMute, ensureAudio } from "./audio-rink.js";
+import { sheetForEnd, setIceSheet, currentIce, iceModifierLine } from "./ice-sheets.js";
+import { createLadder, isUnlocked, nextSkip, recordResult } from "./bonspiel-ladder.js";
 
 const scene = document.getElementById("scene");
 const glCanvas = document.getElementById("gl");
@@ -37,13 +40,17 @@ let banner = null, bannerTimer = 0, replay = null, showReplay = false;
 let preShotSnapshot = null, shotTeam = "red", trailTimer = 0, posed = null;
 const input = createInputState();
 let muted = false;
+let ladder = createLadder();
+function applyIce() { setIceSheet(sheetForEnd(m.end, m.skipIndex)); }
 
 function announce(text) { statusEl.textContent = text; }
 function startMatch(skipIndex) {
+  if (!isUnlocked(ladder, skipIndex)) skipIndex = nextSkip(ladder);
   m = createMatch(skipIndex);
+  applyIce();
   state = "aim"; call = "DRAW"; speed = defaultSpeedForCall(call); aimY = 1.9; handle = 1;
   banner = null; replay = null;
-  announce(`End 1. ${m.skip.name} has hammer. You throw first.`);
+  announce(`End 1 on ${currentIce().name} ice. ${m.skip.name} has hammer. You throw first.`);
   maybeAiTurn();
 }
 function maybeAiTurn() {
@@ -55,6 +62,7 @@ function maybeAiTurn() {
     announce(`${m.skip.name} calls ${aiPlan.call}. ${aiPlan.plan}`);
   } else {
     state = "aim";
+    speed = defaultSpeedForCall(call); // re-called for this end's ice sheet
     announce(`Your stone. ${stonesLeft(m, "red")} left. Call ${call}.`);
   }
 }
@@ -115,11 +123,17 @@ function finishEnd() {
     if (m.end >= m.endsTotal && m.score.red !== m.score.yellow) {
       state = "matchEnd";
       m.winner = m.score.red > m.score.yellow ? "red" : "yellow";
+      recordResult(ladder, m.skipIndex, m.winner === "red", m.score.red - m.score.yellow);
+      const nxt = SKIPS[m.skipIndex + 1];
       banner = { text: m.winner === "red" ? "YOU WIN THE CLUB NIGHT" : `${m.skip.name} TAKES IT`,
-        sub: `final ${m.score.red}–${m.score.yellow} · press ENTER for the next skip` };
+        sub: m.winner === "red" && nxt
+          ? `final ${m.score.red}–${m.score.yellow} · ${nxt.name} UNLOCKED · ENTER to play them`
+          : `final ${m.score.red}–${m.score.yellow} · press ENTER for the next skip` };
     } else {
       if (m.end >= m.endsTotal) { m.extraEnd = true; m.endsTotal = m.end + 1; }
       m.end++; m.stones = []; m.thrown = { red: 0, yellow: 0 }; banner = null;
+      applyIce(); // the sheet changes under you every end
+      announce(`End ${m.end} on ${currentIce().name} ice — ${currentIce().note}.`);
       maybeAiTurn();
     }
   }, 3300);
@@ -138,6 +152,7 @@ function ghostTrailTo(aimY, spd, stopX) {
 function poseShot(name) {
   posed = name;
   m = createMatch(2); // Ines Vargas, skip 3 of 4
+  ladder = { beaten: [0, 1], stars: { 0: true } }; // posed campaign: Quill + Reed beaten
   if (name === "cover") {
     m.end = 7; m.score = { red: 5, yellow: 5 }; m.hammer = "red";
     m.endsGrid = [{ red: 2, yellow: 0, hammer: "yellow" }, { red: 0, yellow: 2, hammer: "red" },
@@ -166,7 +181,7 @@ function poseShot(name) {
     poseStone("red", HOUSE.x + 1.8, 1.3);
     poseStone("red", HOUSE.x - 2.2, -2.0);
     aiPlan = chooseAiShot(m, rng);
-    state = "posedAim"; call = "DRAW"; aimY = 1.9; handle = 1; speed = defaultSpeedForCall("DRAW");
+    state = "posedAim"; call = "DRAW"; aimY = 2.4; handle = 1; speed = defaultSpeedForCall("DRAW");
     sweep = createSweepState();
   } else if (name === "sweep") {
     m.end = 6; m.score = { red: 5, yellow: 4 }; m.hammer = "yellow";
@@ -202,19 +217,22 @@ function poseShot(name) {
     state = "posed"; aiPlan = null;
     banner = { text: "STEAL 2", sub: "measure: 15cm vs 20cm to the button — 5cm decides · 7–5", bx: 252, by: 502, bw: 520 };
   }
+  applyIce();
+  speed = defaultSpeedForCall(call); // called weight honours tonight's sheet
+  if (name === "cover" || name === "sweep") sweep.steer = -1; // brushing the left side, line nudged up
 }
 // ---- input ----
 bindInput(hud, input, {
   onPointerDown() {
     ensureAudio();
-    if (state === "menu") { startMatch(0); return; }
+    if (state === "menu") { startMatch(nextSkip(ladder)); return; }
     if (state === "matchEnd") { startMatch(Math.min(3, m.skipIndex + (m.winner === "red" ? 1 : 0))); }
   },
   onWheel(dir) { if (state === "aim") speed = clampSpeed(speed - dir * 0.08); },
   onKey(code) {
     ensureAudio();
     if (code === "KeyM") { muted = toggleMute(); return; }
-    if (state === "menu" && (code === "Enter" || code === "Space")) { startMatch(0); return; }
+    if (state === "menu" && (code === "Enter" || code === "Space")) { startMatch(nextSkip(ladder)); return; }
     if (state === "matchEnd" && code === "Enter") { startMatch(Math.min(3, m.skipIndex + (m.winner === "red" ? 1 : 0))); return; }
     if (["Digit1", "Digit2", "Digit3", "Digit4", "Digit5"].includes(code) && state === "aim") {
       call = CALLS[Number(code.slice(-1)) - 1]; speed = defaultSpeedForCall(call); sfx.call(); return;
@@ -245,15 +263,18 @@ function update(dt) {
   }
   if (state === "sliding" && liveStone) {
     const wantSweep = shotTeam === "red" && (input.pointerDown || input.keys.has("Space"));
+    // A/D (or arrows) while sweeping steers the line: A brushes it up-sheet.
+    const steer = (input.keys.has("KeyD") || input.keys.has("ArrowRight")) ? 1
+      : (input.keys.has("KeyA") || input.keys.has("ArrowLeft")) ? -1 : 0;
     const aiSweep = shotTeam === "yellow" && speedOf(liveStone) < 2.4 && speedOf(liveStone) > 0.3 ? 0.8 : 0;
     const sweepAmt = shotTeam === "red"
-      ? updateSweep(sweep, wantSweep, dt, speedOf(liveStone))
+      ? updateSweep(sweep, wantSweep, dt, speedOf(liveStone), steer)
       : (sweep.active = aiSweep, aiSweep);
     if (sweepAmt > 0.5 && Math.random() < dt * 6) sfx.sweep();
     if (Math.random() < dt * 3 && speedOf(liveStone) > 1) sfx.rumble(speedOf(liveStone));
     trailTimer -= dt;
     if (trailTimer <= 0) { liveStone.trail.push({ x: liveStone.x, y: liveStone.y }); trailTimer = 0.09; }
-    stepWorld(m.stones, dt, liveStone, sweepAmt, (a, b, strength) => sfx.clack(strength));
+    stepWorld(m.stones, dt, liveStone, sweepAmt, (a, b, strength) => sfx.clack(strength), sweep.steer);
     if (!anyMoving(m.stones)) settleShot();
   }
 }
@@ -266,7 +287,7 @@ function draw() {
   else if (state === "endBanner" || state === "matchEnd") setCamera("house");
   else setCamera("full");
   stepCamera();
-  drawRink(sctx, t);
+  drawRink(sctx, t, currentIce().name);
   // Replay ghost of the last shot.
   if (showReplay && replay) {
     drawTrail(sctx, replay.trail, "rgba(140,220,255,0.8)");
@@ -320,7 +341,7 @@ function draw() {
 }
 function physicsChips(extra) {
   const ph = physicsReadout(), ice = iceReadout();
-  const chips = [`CURL ${ph.curlM.toFixed(1)}m LATE BEND`, `ICE ${ice.seconds}s HOG→TEE · ${ice.label.toUpperCase()}`];
+  const chips = [`CURL ${ph.curlM.toFixed(1)}m LATE BEND`, `${ice.sheet.name} ICE · ${iceModifierLine().split("·").slice(1).join("·").trim()}`];
   if (extra) chips.push(extra);
   return chips;
 }
@@ -330,13 +351,16 @@ function drawHud(t, lying) {
   const prices = priceCalls(m, "red");
   if (state === "menu") {
     drawSubBand(hctx, m, null, "", null);
-    drawBanner(hctx, "BURIED", "come around the guard · bury the second counter · 8 ends vs 4 rival skips");
+    drawBanner(hctx, "BURIED", "come around the guard · bury the second counter · bonspiel ladder vs 4 rival skips");
     hctx.fillStyle = "#fff6e6"; hctx.font = "700 16px system-ui, sans-serif"; hctx.textAlign = "center";
-    SKIPS.forEach((s, i) => hctx.fillText(`${i + 1}. ${s.name} — ${s.club} · ${s.nerve}`, 512, 386 + i * 26));
+    SKIPS.forEach((s, i) => {
+      const tag = ladder.beaten.includes(i) ? "✓ BEATEN" : isUnlocked(ladder, i) ? "◀ NEXT" : "LOCKED";
+      hctx.fillText(`${i + 1}. ${s.name} — ${s.club} · ${s.nerve} · ${tag}`, 512, 386 + i * 26);
+    });
     hctx.font = "900 19px system-ui, sans-serif"; hctx.fillStyle = "#aef0c0";
     hctx.fillText("CLICK or ENTER to throw first stone", 512, 512);
     hctx.textAlign = "left";
-    drawFooter(hctx, "1–5 call · mouse aim · W/S weight · Q/E handle · SPACE release · hold SPACE/mouse to sweep · R replay · M mute");
+    drawFooter(hctx, "1–5 call · mouse aim · W/S weight · Q/E handle · SPACE release · hold to sweep, A/D steer · R replay · M mute");
     return;
   }
   const liveChip = liveStone
@@ -347,7 +371,7 @@ function drawHud(t, lying) {
     drawPhysicsChips(hctx, physicsChips(liveChip));
     drawPricedOptions(hctx, ["DRAW: SCORE 3 IF IT DIES IN THE FOUR-FOOT", "HIT: BLANK + HAMMER LOST IF IT ROLLS OUT"]);
     drawCallBar(hctx, m, call, prices);
-    drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost = four-foot");
+    drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost→four-foot");
   } else if (posed === "aim") {
     drawSubBand(hctx, m, lying, "come around", aiPlan);
     drawPhysicsChips(hctx, physicsChips("GHOST = SAME PHYSICS"));
@@ -374,14 +398,14 @@ function drawHud(t, lying) {
       const ghost = simulateGhost(HACK_X, 0, speed * dx / len, speed * dy / len, handle);
       const cm = Math.round(Math.hypot(ghost.rest.x - HOUSE.x, ghost.rest.y) * 38);
       drawCallBar(hctx, m, call, prices);
-      drawWeightGauge(hctx, speed, bandForSpeed(speed), `ghost rest ${cm}cm from button`);
+      drawWeightGauge(hctx, speed, bandForSpeed(speed), `ghost ${cm}cm out`);
     }
     if (state === "sliding" && liveStone) {
       const cm = Math.round(distToButton(liveStone) * 38);
       drawPricedOptions(hctx, [`${cm}cm TO THE BUTTON AND DYING`, sweepReadout(sweep).toUpperCase() + " — HOLD TO SWEEP"]);
       if (sweep.active > 0.25) drawSweepReadout(hctx, sweep);
       drawCallBar(hctx, m, call, prices);
-      drawWeightGauge(hctx, speed, bandForSpeed(speed), "hold SPACE / mouse to sweep");
+      drawWeightGauge(hctx, speed, bandForSpeed(speed), "hold to sweep");
     }
     if (state === "aiAim" && aiPlan) {
       drawPricedOptions(hctx, [`${m.skip.name} CALLS ${aiPlan.call} · ${aiPlan.confidence}%`, aiPlan.plan]);
@@ -393,8 +417,8 @@ function drawHud(t, lying) {
     hctx.fillText(m.message, 22, 488);
   }
   drawFooter(hctx, posed
-    ? `${ladderLine(m)} · free-guard enforced · hog line · blank keeps hammer · steal/force/blank priced live`
-    : "1–5 call · mouse aim · W/S weight · Q/E handle · SPACE release, hold to sweep · R replay · M mute");
+    ? `${ladderLine(m, ladder)} · free-guard enforced · blank keeps hammer`
+    : "1–5 call · mouse aim · W/S weight · Q/E handle · SPACE release, hold to sweep, A/D steer · R replay · M mute");
 }
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;

@@ -29,7 +29,7 @@ export function drawBroadcastStrip(ctx, m) {
   ctx.fillStyle = "#aef0c0"; ctx.font = "900 15px system-ui, sans-serif";
   ctx.fillText(`ICE ${ice.seconds}s`, 922, 30);
   ctx.fillStyle = "#ffe9c4"; ctx.font = "700 11px system-ui, sans-serif";
-  ctx.fillText(`hog→tee · ${ice.label}`, 922, 47);
+  ctx.fillText(`hog→tee · ${ice.sheet.name}`, 922, 47);
 }
 // Sub-band: title + scale counts | giant LYING | ends grid | AI skip read.
 export function drawSubBand(ctx, m, lying, subline, aiPlan) {
@@ -37,7 +37,7 @@ export function drawSubBand(ctx, m, lying, subline, aiPlan) {
   ctx.fillStyle = "#fff3da"; ctx.font = "900 34px Georgia, serif";
   ctx.fillText("BURIED", 18, 94);
   ctx.fillStyle = "#ffd9a0"; ctx.font = "800 11px system-ui, sans-serif";
-  ctx.fillText("8 ENDS · 16 STONES · 5 CALLS · 4 SKIPS", 20, 109);
+  ctx.fillText("8 ENDS · 5 CALLS · 4 SKIPS · 4 ICE SHEETS", 20, 109);
   if (lying && lying.team) {
     const colour = lying.team === "red" ? "#ff5a44" : "#ffd94d";
     ctx.fillStyle = "#ffe9c4"; ctx.font = "800 11px system-ui, sans-serif";
@@ -71,7 +71,7 @@ export function drawSubBand(ctx, m, lying, subline, aiPlan) {
   if (aiPlan) {
     const ax = 822;
     ctx.fillStyle = "#ffd94d"; ctx.font = "900 14px system-ui, sans-serif";
-    ctx.fillText(`AI ${m.skip.name.split(" ").slice(-1)[0]} ${m.skipIndex + 1}/4 · ${aiPlan.call} ${aiPlan.confidence}%`, ax, 78);
+    ctx.fillText(`AI SKIP BRAIN · ${aiPlan.call} ${aiPlan.confidence}%`, ax, 78);
     ctx.fillStyle = "#fff6e6"; ctx.font = "600 11.5px system-ui, sans-serif";
     wrap(ctx, aiPlan.plan.replace(/^read: /, ""), ax, 94, 188, 13);
   }
@@ -127,8 +127,9 @@ export function drawSweepReadout(ctx, sweep) {
   ctx.fillStyle = "#35e0ff"; ctx.font = "900 32px system-ui, sans-serif";
   ctx.fillText(`SWEEPING +${sweep.bought.toFixed(1)}m`, x + 16, y + 36);
   ctx.fillStyle = "#ffe9c4"; ctx.font = "800 12px system-ui, sans-serif";
-  ctx.fillText(`BRUSH STAMINA ${Math.round(sweep.stamina)}%`, x + 16, y + 54);
-  const bx = x + 176, bw = w - 192;
+  const steerMark = sweep.steer < 0 ? "◀ STEER A/D" : sweep.steer > 0 ? "STEER A/D ▶" : "STEER ◀ A/D ▶";
+  ctx.fillText(`BRUSH ${Math.round(sweep.stamina)}% · ${steerMark}`, x + 16, y + 54);
+  const bx = x + 196, bw = w - 212;
   ctx.fillStyle = "rgba(255,255,255,0.18)";
   ctx.beginPath(); ctx.roundRect(bx, y + 44, bw, 11, 5); ctx.fill();
   ctx.fillStyle = sweep.stamina > 30 ? "#aef0c0" : "#ff5a44";
@@ -138,9 +139,9 @@ export function drawWeightGauge(ctx, speed, band, restLabel) {
   const x = 786, y = 540, w = 220, h = 66;
   plate(ctx, x, y, w, h);
   ctx.fillStyle = "#ffe9c4"; ctx.font = "900 13px system-ui, sans-serif";
-  ctx.fillText(`WEIGHT · ${band}`, x + 12, y + 20);
+  ctx.fillText(`WEIGHT ${band}`, x + 12, y + 17);
   const min = speedForStopX(17), max = speedForStopX(35);
-  const gx = x + 12, gw = w - 24, gy = y + 30;
+  const gx = x + 12, gw = w - 24, gy = y + 36;
   const grad = ctx.createLinearGradient(gx, 0, gx + gw, 0);
   grad.addColorStop(0, "#7fd4c1"); grad.addColorStop(0.55, "#ffd94d"); grad.addColorStop(1, "#ff5a44");
   ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(gx, gy, gw, 12, 6); ctx.fill();
@@ -148,13 +149,13 @@ export function drawWeightGauge(ctx, speed, band, restLabel) {
     const bx = gx + gw * (speedForStopX(b.stopX) - min) / (max - min);
     ctx.fillStyle = "rgba(20,12,6,0.85)"; ctx.fillRect(bx, gy - 3, 2, 18);
     ctx.font = "800 9.5px system-ui, sans-serif"; ctx.fillStyle = "#ffe9c4";
-    if (b.name !== "HACK") ctx.fillText(b.name, bx - 12, gy + 26);
+    if (b.name !== "HACK") ctx.fillText(b.name, bx - 12, gy + 24);
   }
   const mx = gx + gw * Math.min(1, Math.max(0, (speed - min) / (max - min)));
   ctx.fillStyle = "#fff"; ctx.beginPath();
   ctx.moveTo(mx, gy - 6); ctx.lineTo(mx - 8, gy - 17); ctx.lineTo(mx + 8, gy - 17); ctx.closePath(); ctx.fill();
-  ctx.font = "700 10.5px system-ui, sans-serif"; ctx.fillStyle = "#fff6e6";
-  ctx.textAlign = "right"; ctx.fillText(restLabel, x + w - 12, y + 20); ctx.textAlign = "left";
+  ctx.font = "700 10.5px system-ui, sans-serif"; ctx.fillStyle = "#aef0c0";
+  ctx.textAlign = "right"; ctx.fillText(restLabel, x + w - 12, y + 17); ctx.textAlign = "left";
 }
 export function drawBanner(ctx, text, sub = "", bx = 262, by = 252, bw = 500) {
   plate(ctx, bx, by, bw, sub ? 96 : 72, "rgba(30,16,8,0.92)");
@@ -169,7 +170,15 @@ export function drawFooter(ctx, text) {
   ctx.fillStyle = "#f4e0bc"; ctx.font = "700 12.5px system-ui, sans-serif";
   ctx.fillText(text, 14, 631);
 }
-export function ladderLine(m) {
-  return "SKIP LADDER " + SKIPS.map((s, i) =>
-    `${i + 1} ${s.name.split(" ").slice(-1)[0]}${i === m.skipIndex ? " ◀" : ""}`).join(" · ");
+export function ladderLine(m, ladder = null) {
+  const beaten = ladder ? ladder.beaten : [];
+  const parts = SKIPS.map((s, i) => {
+    const name = s.name.split(" ").slice(-1)[0];
+    const mark = beaten.includes(i) ? "✓" : i === m.skipIndex ? "◀" : i > m.skipIndex ? "LOCKED " : "";
+    const star = ladder && ladder.stars[i] ? "★" : "";
+    return `${mark}${name}${star}`;
+  });
+  const next = SKIPS[m.skipIndex + 1];
+  const tail = next ? ` — beat ${m.skip.name.split(" ").slice(-1)[0]} to unlock ${next.name.split(" ").slice(-1)[0]}` : " — champion's sheet";
+  return `BONSPIEL LADDER ${parts.join(" · ")}${tail}`;
 }

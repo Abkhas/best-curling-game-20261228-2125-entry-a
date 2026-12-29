@@ -1,6 +1,7 @@
 // BURIED entry program (Node 22, standard library only): come around the guard and bury
 // the second counter where it cannot be hit, or hit and risk blanking your hammer —
-// 8 ends, 16 stones, 5 shot calls, 4 rival skips, measure and replay. The game is this
+// 8 ends, 16 stones, 5 shot calls, 4 rival skips on a bonspiel ladder,
+// 4 rotating ice sheets, sweep steering, measure and replay. The game is this
 // directory's game/ folder, plain static files a desktop browser loads offline
 // (game/index.html and its ES modules, no library and no network request), and this
 // program hands it in: it copies game/ and screenshots/ from beside this file to
