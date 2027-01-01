@@ -16,3 +16,10 @@ export function updateSweep(state, wantSweep, dt, stoneSpeed, steer = 0) {
 export function sweepReadout(state) {
   return `SWEEP +${state.bought.toFixed(1)}m · brush ${Math.round(state.stamina)}% · steer A/D`;
 }
+
+// Brush economy: stamina as a 5-unit budget the player can count.
+export const BRUSH_BUDGET = 5;
+export function brushBudget(state) {
+  const left = Math.max(0, Math.min(BRUSH_BUDGET, Math.ceil(state.stamina / (100 / BRUSH_BUDGET))));
+  return { used: BRUSH_BUDGET - left, left };
+}

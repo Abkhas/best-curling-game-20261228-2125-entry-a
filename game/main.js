@@ -367,6 +367,11 @@ function draw() {
   if (shader.ok) shader.draw(t);
   drawHud(t, lying);
 }
+function houseTelemetry() {
+  const ds = m.stones.filter((s) => distToButton(s) <= HOUSE.r12 + 0.42)
+    .map((s) => Math.round(distToButton(s) * 38)).sort((a, b) => a - b);
+  return ds.length > 1 ? ` · CLOSEST ${ds[0]}cm · NEXT ${ds[1]}cm` : "";
+}
 function drawHud(t, lying) {
   hctx.clearRect(0, 0, VIEW.w, VIEW.h);
   drawBroadcastStrip(hctx, m);
@@ -387,7 +392,7 @@ function drawHud(t, lying) {
   }
   if (posed === "cover") {
     drawSubBand(hctx, m, { team: "red", count: 2 }, "", aiPlan);
-    drawSweepReadout(hctx, sweep, physicsReadout().curlM, lastProj);
+    drawSweepReadout(hctx, sweep, physicsReadout().curlM, lastProj, houseTelemetry());
     drawPricedOptions(hctx, ["DRAW: SCORE 3 IF IT DIES IN THE FOUR-FOOT", "HIT: BLANK + HAMMER LOST IF IT ROLLS OUT"]);
     drawCallBar(hctx, m, call, prices);
     drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost→four-foot");
@@ -398,7 +403,7 @@ function drawHud(t, lying) {
     drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost = rest");
   } else if (posed === "sweep") {
     drawSubBand(hctx, m, lying, "", aiPlan);
-    drawSweepReadout(hctx, sweep, physicsReadout().curlM, lastProj);
+    drawSweepReadout(hctx, sweep, physicsReadout().curlM, lastProj, houseTelemetry());
     drawPricedOptions(hctx, ["SWEEP +0.4m: LYING 2 BEHIND THE GUARD", "LET IT DIE: THEY FREEZE, STEAL LIVE"]);
     drawCallBar(hctx, m, call, prices);
     drawWeightGauge(hctx, speed, bandForSpeed(speed), "at eight-foot");
@@ -418,7 +423,7 @@ function drawHud(t, lying) {
     if (state === "sliding" && liveStone) {
       const cm = Math.round(distToButton(liveStone) * 38);
       drawPricedOptions(hctx, [`${cm}cm TO THE BUTTON AND DYING`, sweepReadout(sweep).toUpperCase() + " — HOLD TO SWEEP"]);
-      if (sweep.active > 0.25) drawSweepReadout(hctx, sweep, physicsReadout().curlM, lastProj);
+      if (sweep.active > 0.25) drawSweepReadout(hctx, sweep, physicsReadout().curlM, lastProj, houseTelemetry());
       drawCallBar(hctx, m, call, prices);
       drawWeightGauge(hctx, speed, bandForSpeed(speed), "hold to sweep");
     }

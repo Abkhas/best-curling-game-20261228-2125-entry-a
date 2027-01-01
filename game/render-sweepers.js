@@ -55,7 +55,7 @@ export function drawSweepers(ctx, stone, t, intensity = 1, team = "red") {
   const stroke = Math.sin(t * 13) * 10 * intensity;
   // Both sweepers trail behind-left of the stone so the counter stays visible.
   for (const side of [-1, 1]) {
-    const fx = p.x - 142 + side * 44 + stroke * side * 0.4, fy = p.y + 92 + (side > 0 ? 46 : 0);
+    const fx = p.x - 160 + side * 44 + stroke * side * 0.4, fy = p.y + 100 + (side > 0 ? 46 : 0);
     // Brush: shaft from hands to a head scrubbing the ice ahead of the stone.
     const headX = p.x + 24 + stroke, headY = p.y + side * 10;
     ctx.strokeStyle = "#5a3a1c"; ctx.lineWidth = 4; ctx.lineCap = "round";

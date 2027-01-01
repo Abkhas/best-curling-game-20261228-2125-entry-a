@@ -39,8 +39,8 @@ export function drawProjectionLines(ctx, proj, t) {
 export function drawRestMarkers(ctx, proj, t) {
   if (!proj) return;
   const marks = [
-    { rest: proj.die.rest, label: `LET DIE → ${proj.dieZone}`, ring: "#ffffff", fill: "rgba(10,32,44,0.9)", dy: -44 },
-    { rest: proj.swept.rest, label: `SWEEP → ${proj.sweptZone} +${proj.gain.toFixed(1)}m`, ring: "#50ffaa", fill: "rgba(6,42,26,0.92)", dy: 58 },
+    { rest: proj.die.rest, label: `LET DIE → ${proj.dieZone}`, ring: "#ffffff", fill: "rgba(10,32,44,0.9)", dy: -72, dx: -196 },
+    { rest: proj.swept.rest, label: `SWEEP → ${proj.sweptZone} +${proj.gain.toFixed(1)}m`, ring: "#50ffaa", fill: "rgba(6,42,26,0.92)", dy: 84, dx: -196 },
   ];
   ctx.font = "900 15px system-ui, sans-serif"; ctx.textAlign = "center";
   for (const mk of marks) {
@@ -51,7 +51,13 @@ export function drawRestMarkers(ctx, proj, t) {
     ctx.beginPath(); ctx.moveTo(p.x - 7, p.y); ctx.lineTo(p.x + 7, p.y);
     ctx.moveTo(p.x, p.y - 7); ctx.lineTo(p.x, p.y + 7); ctx.stroke();
     const w = ctx.measureText(mk.label).width + 22;
-    const lx = Math.max(w / 2 + 8, Math.min(1016 - w / 2, p.x));
+    // Label pills sit on clear ice left of the house, leader line to the
+    // rest ring — rings/stones stay unobscured (lufiaq-leg clarity).
+    const lx = Math.max(w / 2 + 8, Math.min(1016 - w / 2, p.x + mk.dx));
+    ctx.strokeStyle = mk.ring; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(lx + w / 2 - 6, p.y + mk.dy);
+    ctx.lineTo(p.x - pulse - 3, p.y + (mk.dy < 0 ? -8 : 8)); ctx.stroke();
+    ctx.setLineDash([]);
     ctx.fillStyle = mk.fill;
     ctx.beginPath(); ctx.roundRect(lx - w / 2, p.y + mk.dy - 17, w, 27, 9); ctx.fill();
     ctx.strokeStyle = mk.ring; ctx.lineWidth = 1.6; ctx.stroke();

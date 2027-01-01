@@ -6,6 +6,7 @@
 // stay readable at 384 wide; no physics chips, no ladder roster line.
 import { CALLS, SKIPS, stonesLeft } from "./match-state.js";
 import { WEIGHT_BANDS, speedForStopX } from "./weight-call.js";
+import { brushBudget } from "./sweeping.js";
 function plate(ctx, x, y, w, h, fill = "rgba(8,34,48,0.9)") {
   ctx.fillStyle = fill;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill();
@@ -29,18 +30,18 @@ export function drawBroadcastStrip(ctx, m) {
 // Sub-band: title + scale counts | giant LYING | ends grid | AI skip read.
 export function drawSubBand(ctx, m, lying, subline, aiPlan) {
   ctx.fillStyle = "rgba(8,38,54,0.94)"; ctx.fillRect(0, 59, 1024, 54);
-  ctx.fillStyle = "#fff3da"; ctx.font = "900 40px Georgia, serif";
-  ctx.fillText("BURIED", 18, 93);
+  ctx.fillStyle = "#fff3da"; ctx.font = "900 36px Georgia, serif";
+  ctx.fillText("BURIED", 18, 90);
   ctx.fillStyle = "#c23b2e"; ctx.fillRect(20, 99, 148, 3);
   ctx.fillStyle = "#ffd9a0"; ctx.font = "800 11px system-ui, sans-serif";
   ctx.fillText("8 ENDS · 5 CALLS · 4 SKIPS · 4 ICE SHEETS", 20, 111);
   if (lying && lying.team) {
     const colour = lying.team === "red" ? "#ff5a44" : "#ffd94d";
     ctx.fillStyle = "#ffe9c4"; ctx.font = "800 11px system-ui, sans-serif";
-    ctx.fillText(lying.team === "red" ? "YOU ARE" : "THEY ARE", 252, 76);
-    ctx.fillStyle = colour; ctx.font = "900 47px system-ui, sans-serif";
+    ctx.fillText(lying.team === "red" ? "YOU ARE" : "THEY ARE", 252, 74);
+    ctx.fillStyle = colour; ctx.font = "900 42px system-ui, sans-serif";
     const label = `LYING ${lying.count}`;
-    ctx.fillText(label, 248, 110);
+    ctx.fillText(label, 248, 108);
     const labelW = ctx.measureText(label).width;
     if (subline) {
       ctx.fillStyle = "#fff6e6"; ctx.font = "800 13px system-ui, sans-serif";
@@ -107,7 +108,7 @@ function wrap(ctx, text, x, y, maxW, lh, maxLines = 99) {
 }
 // Giant LIVE vs NO SWEEP readout (the binding-leg lever): both projected
 // rest zones + metres bought, readable at 384; brush stamina + curl below.
-export function drawSweepReadout(ctx, sweep, curlM = null, proj = null) {
+export function drawSweepReadout(ctx, sweep, curlM = null, proj = null, telemetry = "") {
   const x = 18, y = 392, w = 492;
   plate(ctx, x, y, w, 74, "rgba(6,42,54,0.93)");
   ctx.fillStyle = "#7df0ff"; ctx.font = "900 13px system-ui, sans-serif";
@@ -125,9 +126,10 @@ export function drawSweepReadout(ctx, sweep, curlM = null, proj = null) {
     ctx.fillText(`SWEEPING +${sweep.bought.toFixed(1)}m`, x + 16, y + 52);
   }
   ctx.fillStyle = "#ffe9c4"; ctx.font = "800 11.5px system-ui, sans-serif";
-  const curl = curlM === null ? "" : ` · CURL ${curlM.toFixed(1)}m LATE BEND`;
-  ctx.fillText(`BRUSH ${Math.round(sweep.stamina)}%${curl}`, x + 16, y + 68);
-  const bx = x + 340, bw = w - 356;
+  const bb = brushBudget(sweep);
+  const curl = curlM === null ? "" : ` · CURL ${curlM.toFixed(1)}m`;
+  ctx.fillText(`BRUSH ${Math.round(sweep.stamina)}% · ${bb.used} USED · ${bb.left} LEFT${curl}${telemetry}`, x + 16, y + 68);
+  const bx = x + 418, bw = w - 434;
   ctx.fillStyle = "rgba(255,255,255,0.18)";
   ctx.beginPath(); ctx.roundRect(bx, y + 58, bw, 11, 5); ctx.fill();
   ctx.fillStyle = sweep.stamina > 30 ? "#aef0c0" : "#ff5a44";
