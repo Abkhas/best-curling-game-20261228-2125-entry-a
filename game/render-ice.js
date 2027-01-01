@@ -63,7 +63,7 @@ export function drawRink(ctx, t, iceName = "") {
   poly(ctx, corners, "#7a4a22");
   const ice = [[-1.2, -4.35], [29.8, -4.35], [29.8, 4.35], [-1.2, 4.35]].map(([x, y]) => toScreen(x, y));
   const ig = ctx.createLinearGradient(0, 90, 0, VIEW.h);
-  ig.addColorStop(0, "#cfe9e4"); ig.addColorStop(0.45, "#93c8c9"); ig.addColorStop(1, "#4f8f9c");
+  ig.addColorStop(0, "#e6f4ef"); ig.addColorStop(0.45, "#a8d8d6"); ig.addColorStop(1, "#5da3ae");
   poly(ctx, ice, ig);
   // Free-guard zone: shaded band, hog line to house front — the rule is on-sheet.
   const fgz = [[HOG_X, -4.35], [HOUSE.x - HOUSE.r12, -4.35],
@@ -246,14 +246,14 @@ export function drawTrail(ctx, rawTrail, colour = "rgba(53,224,255,0.95)") {
   }
   trail.push(rawTrail[rawTrail.length - 1]);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  const passes = [["rgba(16,60,80,0.45)", 10], [colour, 0], ["rgba(255,255,255,0.95)", -13]];
+  const passes = [["rgba(16,60,80,0.4)", 5], [colour, 0], ["rgba(255,255,255,0.9)", -7]];
   for (const [style, extra] of passes) {
     for (let i = 1; i < trail.length; i++) {
       const a = toScreen(trail[i - 1].x, trail[i - 1].y), b = toScreen(trail[i].x, trail[i].y);
       const f = i / trail.length;
       ctx.strokeStyle = extra === 0
         ? style.replace(/[\d.]+\)$/, `${0.25 + 0.7 * f})`) : style;
-      ctx.lineWidth = Math.max(3, 11 + 27 * f + extra * 1.6);
+      ctx.lineWidth = Math.max(2.5, 6 + 13 * f + extra * 1.2);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
   }

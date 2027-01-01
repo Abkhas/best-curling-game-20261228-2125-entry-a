@@ -18,6 +18,7 @@ import { bindInput, createInputState } from "./input-delivery.js";
 import { createShaderPost } from "./shader-post.js";
 import { sfx, toggleMute, ensureAudio } from "./audio-rink.js";
 import { sheetForEnd, setIceSheet, currentIce } from "./ice-sheets.js";
+import { projectDieVsSweep, drawProjectionLines, drawRestMarkers } from "./live-projection.js";
 import { createLadder, isUnlocked, nextSkip, recordResult } from "./bonspiel-ladder.js";
 
 const scene = document.getElementById("scene");
@@ -284,56 +285,7 @@ function update(dt) {
   }
 }
 // ---- draw ----
-// Live rest projection: while a stone dies, the same integrator projects
-// where it rests if let die vs if swept hard — the sweep decision, on ice.
-function restZone(rest) {
-  const d = Math.hypot(rest.x - HOUSE.x, rest.y - HOUSE.y);
-  if (d <= HOUSE.button + 0.05) return "ON THE BUTTON";
-  if (d <= HOUSE.r4) return "FOUR-FOOT";
-  if (d <= HOUSE.r8) return "EIGHT-FOOT";
-  if (d <= HOUSE.r12 + 0.42) return "TWELVE-FOOT";
-  return rest.x < HOUSE.x ? "SHORT OF HOUSE" : "THROUGH THE HOUSE";
-}
-function drawProjection(ctx, t) {
-  if (!liveStone || speedOf(liveStone) < 0.25) return null;
-  const h = liveStone.handle || 1;
-  const die = simulateGhost(liveStone.x, liveStone.y, liveStone.vx, liveStone.vy, h, 0, 0);
-  const swept = simulateGhost(liveStone.x, liveStone.y, liveStone.vx, liveStone.vy, h, 1, sweep.steer || 0);
-  for (const [proj, colour, width] of [[die, "rgba(255,255,255,0.92)", 3.5],
-                                       [swept, "rgba(80,255,170,0.95)", 4.5]]) {
-    ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash([10, 8]);
-    ctx.lineDashOffset = -t * 26;
-    ctx.beginPath();
-    proj.path.forEach((p, i) => { const s = toScreen(p.x, p.y); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); });
-    ctx.stroke(); ctx.setLineDash([]);
-  }
-  return { die, swept };
-}
-function drawRestMarkers(ctx, proj, t) {
-  if (!proj) return;
-  const gain = Math.max(0, Math.hypot(proj.swept.rest.x - liveStone.x, proj.swept.rest.y - liveStone.y)
-    - Math.hypot(proj.die.rest.x - liveStone.x, proj.die.rest.y - liveStone.y));
-  const marks = [
-    { rest: proj.die.rest, label: `LET DIE → ${restZone(proj.die.rest)}`, ring: "#ffffff", fill: "rgba(26,18,10,0.88)", dy: -44 },
-    { rest: proj.swept.rest, label: `SWEEP → ${restZone(proj.swept.rest)} +${gain.toFixed(1)}m`, ring: "#50ffaa", fill: "rgba(6,42,26,0.92)", dy: 58 },
-  ];
-  ctx.font = "900 15px system-ui, sans-serif"; ctx.textAlign = "center";
-  for (const mk of marks) {
-    const p = toScreen(mk.rest.x, mk.rest.y);
-    const pulse = 17 + Math.sin(t * 5) * 2.5;
-    ctx.strokeStyle = mk.ring; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(p.x, p.y, pulse, 0, 7); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(p.x - 7, p.y); ctx.lineTo(p.x + 7, p.y);
-    ctx.moveTo(p.x, p.y - 7); ctx.lineTo(p.x, p.y + 7); ctx.stroke();
-    const w = ctx.measureText(mk.label).width + 22;
-    const lx = Math.max(w / 2 + 8, Math.min(1016 - w / 2, p.x));
-    ctx.fillStyle = mk.fill;
-    ctx.beginPath(); ctx.roundRect(lx - w / 2, p.y + mk.dy - 17, w, 27, 9); ctx.fill();
-    ctx.strokeStyle = mk.ring; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.fillStyle = "#fff6e6"; ctx.fillText(mk.label, lx, p.y + mk.dy + 2);
-  }
-  ctx.textAlign = "left";
-}
+let lastProj = null; // die-vs-sweep projection, shared scene -> HUD readout
 function draw() {
   const t = clock;
   // Broadcast camera: full sheet to deliver, house-end zoom as it dies.
@@ -352,7 +304,7 @@ function draw() {
   if (state === "aim" || state === "posedAim") {
     const dy = aimY, dx = HOUSE.x - HACK_X, len = Math.hypot(dx, dy);
     const ghost = simulateGhost(HACK_X, 0, speed * dx / len, speed * dy / len, handle);
-    sctx.strokeStyle = "rgba(53,224,255,0.95)"; sctx.lineWidth = 13; sctx.setLineDash([14, 9]);
+    sctx.strokeStyle = "rgba(53,224,255,0.95)"; sctx.lineWidth = 8; sctx.setLineDash([14, 9]);
     sctx.beginPath();
     ghost.path.forEach((p, i) => { const s = toScreen(p.x, p.y); i ? sctx.lineTo(s.x, s.y) : sctx.moveTo(s.x, s.y); });
     sctx.stroke(); sctx.setLineDash([]);
@@ -372,7 +324,9 @@ function draw() {
   // Trails under stones, then stones sorted far-to-near.
   for (const s of m.stones) if (s.trail && s.trail.length > 1) drawTrail(sctx, s.trail);
   const proj = (state === "sliding" || posed === "cover" || posed === "sweep")
-    ? drawProjection(sctx, t) : null;
+    ? projectDieVsSweep(liveStone, sweep.steer || 0) : null;
+  lastProj = proj;
+  drawProjectionLines(sctx, proj, t);
   const lying = lyingCount(m);
   // Pulse-ring + number every counting stone, so LYING n is countable on ice.
   const counting = [];
@@ -433,7 +387,7 @@ function drawHud(t, lying) {
   }
   if (posed === "cover") {
     drawSubBand(hctx, m, { team: "red", count: 2 }, "", aiPlan);
-    drawSweepReadout(hctx, sweep, physicsReadout().curlM);
+    drawSweepReadout(hctx, sweep, physicsReadout().curlM, lastProj);
     drawPricedOptions(hctx, ["DRAW: SCORE 3 IF IT DIES IN THE FOUR-FOOT", "HIT: BLANK + HAMMER LOST IF IT ROLLS OUT"]);
     drawCallBar(hctx, m, call, prices);
     drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost→four-foot");
@@ -444,7 +398,7 @@ function drawHud(t, lying) {
     drawWeightGauge(hctx, speed, bandForSpeed(speed), "ghost = rest");
   } else if (posed === "sweep") {
     drawSubBand(hctx, m, lying, "", aiPlan);
-    drawSweepReadout(hctx, sweep, physicsReadout().curlM);
+    drawSweepReadout(hctx, sweep, physicsReadout().curlM, lastProj);
     drawPricedOptions(hctx, ["SWEEP +0.4m: LYING 2 BEHIND THE GUARD", "LET IT DIE: THEY FREEZE, STEAL LIVE"]);
     drawCallBar(hctx, m, call, prices);
     drawWeightGauge(hctx, speed, bandForSpeed(speed), "at eight-foot");
@@ -464,7 +418,7 @@ function drawHud(t, lying) {
     if (state === "sliding" && liveStone) {
       const cm = Math.round(distToButton(liveStone) * 38);
       drawPricedOptions(hctx, [`${cm}cm TO THE BUTTON AND DYING`, sweepReadout(sweep).toUpperCase() + " — HOLD TO SWEEP"]);
-      if (sweep.active > 0.25) drawSweepReadout(hctx, sweep, physicsReadout().curlM);
+      if (sweep.active > 0.25) drawSweepReadout(hctx, sweep, physicsReadout().curlM, lastProj);
       drawCallBar(hctx, m, call, prices);
       drawWeightGauge(hctx, speed, bandForSpeed(speed), "hold to sweep");
     }

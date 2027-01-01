@@ -6,13 +6,13 @@
 // stay readable at 384 wide; no physics chips, no ladder roster line.
 import { CALLS, SKIPS, stonesLeft } from "./match-state.js";
 import { WEIGHT_BANDS, speedForStopX } from "./weight-call.js";
-function plate(ctx, x, y, w, h, fill = "rgba(26,18,10,0.88)") {
+function plate(ctx, x, y, w, h, fill = "rgba(8,34,48,0.9)") {
   ctx.fillStyle = fill;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill();
   ctx.strokeStyle = "rgba(255,205,140,0.5)"; ctx.lineWidth = 1.5; ctx.stroke();
 }
 export function drawBroadcastStrip(ctx, m) {
-  ctx.fillStyle = "rgba(20,12,6,0.94)"; ctx.fillRect(0, 0, 1024, 56);
+  ctx.fillStyle = "rgba(6,30,44,0.96)"; ctx.fillRect(0, 0, 1024, 56);
   ctx.fillStyle = "#c23b2e"; ctx.fillRect(0, 56, 1024, 3);
   const hammer = m.hammer === "red" ? "HAMMER YOU" : `HAMMER ${m.skip.name.split(" ")[0]}`;
   ctx.fillStyle = "#fff3da"; ctx.font = "900 26px system-ui, sans-serif";
@@ -28,7 +28,7 @@ export function drawBroadcastStrip(ctx, m) {
 }
 // Sub-band: title + scale counts | giant LYING | ends grid | AI skip read.
 export function drawSubBand(ctx, m, lying, subline, aiPlan) {
-  ctx.fillStyle = "rgba(24,14,7,0.92)"; ctx.fillRect(0, 59, 1024, 54);
+  ctx.fillStyle = "rgba(8,38,54,0.94)"; ctx.fillRect(0, 59, 1024, 54);
   ctx.fillStyle = "#fff3da"; ctx.font = "900 40px Georgia, serif";
   ctx.fillText("BURIED", 18, 93);
   ctx.fillStyle = "#c23b2e"; ctx.fillRect(20, 99, 148, 3);
@@ -74,7 +74,7 @@ export function drawSubBand(ctx, m, lying, subline, aiPlan) {
 }
 // Priced decision line: the gain and the loss, side by side, above the cards.
 export function drawPricedOptions(ctx, lines) {
-  ctx.fillStyle = "rgba(20,12,6,0.92)"; ctx.fillRect(0, 496, 1024, 38);
+  ctx.fillStyle = "rgba(6,30,44,0.94)"; ctx.fillRect(0, 496, 1024, 38);
   ctx.font = "900 20px system-ui, sans-serif";
   lines.forEach((ln, i) => {
     ctx.fillStyle = i === 0 ? "#aef0c0" : "#ffb59d";
@@ -85,7 +85,7 @@ export function drawCallBar(ctx, m, selected, prices) {
   const x = 18, y = 540, cw = 152;
   CALLS.forEach((call, i) => {
     const cx = x + i * cw;
-    plate(ctx, cx, y, cw - 6, 66, call === selected ? "rgba(120,52,18,0.94)" : "rgba(26,18,10,0.86)");
+    plate(ctx, cx, y, cw - 6, 66, call === selected ? "rgba(146,64,14,0.95)" : "rgba(10,40,56,0.88)");
     ctx.fillStyle = call === selected ? "#ffe9a8" : "#e8dcc8";
     ctx.font = "900 17px system-ui, sans-serif"; ctx.fillText(`${i + 1} ${call}`, cx + 9, y + 24);
     ctx.fillStyle = "#aef0c0"; ctx.font = "900 23px system-ui, sans-serif";
@@ -105,20 +105,33 @@ function wrap(ctx, text, x, y, maxW, lh, maxLines = 99) {
   }
   if (line.trim()) ctx.fillText(line.trim(), x, yy);
 }
-// Big sweeping readout + stamina, lower-left ice where nothing else sits.
-export function drawSweepReadout(ctx, sweep, curlM = null) {
-  const x = 18, y = 404, w = 352;
-  plate(ctx, x, y, w, 62, "rgba(10,40,54,0.9)");
-  ctx.fillStyle = "#35e0ff"; ctx.font = "900 37px system-ui, sans-serif";
-  ctx.fillText(`SWEEPING +${sweep.bought.toFixed(1)}m`, x + 16, y + 37);
+// Giant LIVE vs NO SWEEP readout (the binding-leg lever): both projected
+// rest zones + metres bought, readable at 384; brush stamina + curl below.
+export function drawSweepReadout(ctx, sweep, curlM = null, proj = null) {
+  const x = 18, y = 392, w = 492;
+  plate(ctx, x, y, w, 74, "rgba(6,42,54,0.93)");
+  ctx.fillStyle = "#7df0ff"; ctx.font = "900 13px system-ui, sans-serif";
+  ctx.fillText("LIVE vs NO SWEEP — SAME PHYSICS, BOTH FUTURES", x + 16, y + 20);
+  const short = (z) => (z || "").replace("EIGHT-FOOT", "8FT").replace("FOUR-FOOT", "4FT").replace("TWELVE-FOOT", "12FT").replace("ON THE BUTTON", "BUTTON");
+  ctx.font = "900 34px system-ui, sans-serif";
+  if (proj) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(`DIE ${short(proj.dieZone)}`, x + 16, y + 52);
+    const w1 = ctx.measureText(`DIE ${short(proj.dieZone)}`).width;
+    ctx.fillStyle = "#50ffaa";
+    ctx.fillText(`→ SWEEP ${short(proj.sweptZone)} +${proj.gain.toFixed(1)}m`, x + 28 + w1, y + 52);
+  } else {
+    ctx.fillStyle = "#35e0ff";
+    ctx.fillText(`SWEEPING +${sweep.bought.toFixed(1)}m`, x + 16, y + 52);
+  }
   ctx.fillStyle = "#ffe9c4"; ctx.font = "800 11.5px system-ui, sans-serif";
   const curl = curlM === null ? "" : ` · CURL ${curlM.toFixed(1)}m LATE BEND`;
-  ctx.fillText(`BRUSH ${Math.round(sweep.stamina)}%${curl}`, x + 16, y + 55);
-  const bx = x + 238, bw = w - 254;
+  ctx.fillText(`BRUSH ${Math.round(sweep.stamina)}%${curl}`, x + 16, y + 68);
+  const bx = x + 340, bw = w - 356;
   ctx.fillStyle = "rgba(255,255,255,0.18)";
-  ctx.beginPath(); ctx.roundRect(bx, y + 45, bw, 11, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(bx, y + 58, bw, 11, 5); ctx.fill();
   ctx.fillStyle = sweep.stamina > 30 ? "#aef0c0" : "#ff5a44";
-  ctx.beginPath(); ctx.roundRect(bx, y + 45, bw * Math.max(0, sweep.stamina) / 100, 11, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(bx, y + 58, bw * Math.max(0, sweep.stamina) / 100, 11, 5); ctx.fill();
 }
 export function drawWeightGauge(ctx, speed, band, restLabel) {
   const x = 786, y = 540, w = 220, h = 66;
@@ -132,7 +145,7 @@ export function drawWeightGauge(ctx, speed, band, restLabel) {
   ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(gx, gy, gw, 12, 6); ctx.fill();
   for (const b of WEIGHT_BANDS) {
     const bx = gx + gw * (speedForStopX(b.stopX) - min) / (max - min);
-    ctx.fillStyle = "rgba(20,12,6,0.85)"; ctx.fillRect(bx, gy - 3, 2, 18);
+    ctx.fillStyle = "rgba(6,30,44,0.88)"; ctx.fillRect(bx, gy - 3, 2, 18);
   }
   const mx = gx + gw * Math.min(1, Math.max(0, (speed - min) / (max - min)));
   ctx.fillStyle = "#fff"; ctx.beginPath();
@@ -141,7 +154,7 @@ export function drawWeightGauge(ctx, speed, band, restLabel) {
   ctx.textAlign = "right"; ctx.fillText(restLabel, x + w - 12, y + 17); ctx.textAlign = "left";
 }
 export function drawBanner(ctx, text, sub = "", bx = 262, by = 252, bw = 500) {
-  plate(ctx, bx, by, bw, sub ? 112 : 84, "rgba(30,16,8,0.94)");
+  plate(ctx, bx, by, bw, sub ? 112 : 84, "rgba(8,36,52,0.95)");
   ctx.textAlign = "center";
   // Auto-fit: long match-result headlines shrink to the plate, never clip.
   let size = 58;
@@ -162,7 +175,7 @@ export function drawBanner(ctx, text, sub = "", bx = 262, by = 252, bw = 500) {
   ctx.textAlign = "left";
 }
 export function drawFooter(ctx, text) {
-  ctx.fillStyle = "rgba(20,12,6,0.85)"; ctx.fillRect(0, 614, 1024, 26);
+  ctx.fillStyle = "rgba(6,30,44,0.88)"; ctx.fillRect(0, 614, 1024, 26);
   ctx.fillStyle = "#f4e0bc"; ctx.font = "700 12.5px system-ui, sans-serif";
   ctx.fillText(text, 14, 631);
 }
